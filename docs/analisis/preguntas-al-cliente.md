@@ -23,3 +23,18 @@
 | C-13 | Bodega | ¿Qué debe registrar la bodega: solo inventario o también préstamos y consumos? | Inventario con cantidad y estado. | HU-021 |
 
 **Uso en el informe:** esta tabla se presenta como «Preguntas abiertas al cliente» y demuestra el análisis de ambigüedades. No debe redactarse como si el cliente hubiera respondido.
+
+
+---
+
+## Propuestas técnicas implementadas en el módulo Comunidad (sujetas a ratificación del PM)
+
+Para avanzar en `feature/comunidades-foro-experiencias` sin bloquear la entrega y manteniendo transparencia con el PM (`@ItsLeonel`), backend compartido (`@Rodni15`) y documentación (`@kened-leonardo`), se implementaron las siguientes propuestas verificables:
+
+| Código | Propuesta técnica implementada | Estado para revisión |
+|---|---|---|
+| **C-01 (Ranking)** | Regla versionada `c01-v1-propuesta`: solo comunidades `APPROVED`; suma neta en servidor de `RewardLedger` (restando reversiones) asociadas a actividades válidas de los huertos de cada comunidad; vista total y normalizada por integrante activo; desempates deterministas (puntaje → actividades válidas → antigüedad → ID). | Implementada; pendiente ratificación escrita de `@ItsLeonel`. |
+| **C-02 (Niveles)** | Reutilización directa de `rewards.service.ts` (Aprendiz 0 / Oficial 100 / Maestro 300) con nota aclaratoria explícita en la UI de que son umbrales locales del proyecto. | Implementada; alineada con `#43`/`#45`. |
+| **C-03 (Talentos)** | Flujo de estados `DECLARED → PENDING_REVIEW → CERTIFIED / REJECTED / REVOKED` con evidencia privada autorizada e historial `MemberTalentHistory`. Solo `ADMIN_MSP` certifica o revoca; prohibida la autocertificación por `RESPONSABLE`. | Implementada; integrada en panel MSP (`#46`). |
+| **C-04 (Privacidad)** | No se recopilan ni publican fecha de nacimiento ni género por defecto. En la ficha vista por terceros se oculta también el correo electrónico. | Implementada con principio de minimización de datos. |
+| **C-11 (Foro)** | Reglas explícitas de participación visibles en la UI; `RESPONSABLE` modera su comunidad (ocultar/cerrar/reabrir y resolver reportes locales) y puede escalar a `ADMIN_MSP`. Toda decisión queda en `AuditLog` y dispara `Notification` real. | Implementada; lista para validación del PM. |

@@ -37,5 +37,5 @@ export type CommunityMember = {
 export type CommunityPayload = Pick<Community, 'name' | 'responsible' | 'location' | 'description' | 'type' | 'province' | 'cantonCode' | 'parishCode' | 'sector'>
 export type CommunitySave = (community: Community) => void | Promise<void>
 
-export type CommunitySpace = 'wisdom' | 'experience' | 'practice' | 'conversations' | 'news' | 'communities' | 'garden' | 'activities'
+export type CommunitySpace = 'wisdom' | 'experience' | 'practice' | 'conversations' | 'news' | 'communities' | 'garden' | 'activities' | 'ranking'
 

@@ -27,6 +27,7 @@ jobs:
       JWT_SECRET: github-actions-test-only-not-for-real-users
       PUBLIC_ORIGIN: http://localhost
       SITE_ADDRESS: ':80'
+      HTTPS_PORT: '8443'
     steps:
       - uses: actions/checkout@v4
       - name: Validar configuración de Compose

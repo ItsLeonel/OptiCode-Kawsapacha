@@ -9,6 +9,14 @@ import CommunityActions from './CommunityActions'
 import CommunityMembersPanel from './CommunityMembersPanel'
 import CommunityWarehouse from './CommunityWarehouse'
 import CommunityJoinDialog from './CommunityJoinDialog'
+import ForumSection from './ForumSection'
+import ExperiencesSection from './ExperiencesSection'
+import EventsSection from './EventsSection'
+import KnowledgeSection from './KnowledgeSection'
+import RankingSection from './RankingSection'
+import MemberProfileModal from './MemberProfileModal'
+import { DirectorySection, SharedGardensSection } from './DirectoryAndGardensSection'
+import { communityFeedApi, type CommunityFeedItem } from './community-ecosystem.api'
 import { COMMUNITY_SPACES, type Community, type CommunitySave, type CommunitySpace } from './communities'
 import type { UserSession } from '../../services/api'
 import './communities.css'
@@ -20,12 +28,6 @@ import { GameWorld } from '../../shared/ui/game-ui/GameUI'
 import { regionForProvince } from '../../shared/geo/region'
 import { communityProvince } from './community-territory'
 import { regionalLandscapes } from '../../shared/regional-landscapes'
-
-const UPDATES = [
-  { space: 'wisdom', title: 'Saberes por compartir', subtitle: 'Aún no hay relatos publicados.', icon: 'history' },
-  { space: 'experience', title: 'Experiencias por contar', subtitle: 'Aún no hay experiencias publicadas.', icon: 'seed' },
-  { space: 'activities', title: 'Próximas actividades', subtitle: 'Aún no hay encuentros programados.', icon: 'calendar' },
-] as const
 
 export type CommunityEntryAction = 'create' | 'join'
 
@@ -66,14 +68,39 @@ export default function CommunitiesPage({
   const [isJoinOpen, setJoinOpen] = useState(entryAction === 'join')
   const [isMembersOpen, setMembersOpen] = useState(false)
   const [isWarehouseOpen, setWarehouseOpen] = useState(false)
+  const [profileUserId, setProfileUserId] = useState<string | null>(null)
   const [space, setSpace] = useState<CommunitySpace | null>(null)
   const [notice, setNotice] = useState('')
+  const [feedItems, setFeedItems] = useState<CommunityFeedItem[]>([])
+  const [feedFilter, setFeedFilter] = useState('')
+  const [feedLoading, setFeedLoading] = useState(false)
   const activeSpace = space ? COMMUNITY_SPACES[space] : null
+  const activeCommunityId = communityId ?? (community as any)?.id ?? null
+
+  async function refreshFeed() {
+    if (!activeCommunityId || !user) {
+      setFeedItems([])
+      return
+    }
+    setFeedLoading(true)
+    try {
+      const res = await communityFeedApi.getFeed(activeCommunityId, feedFilter || undefined)
+      setFeedItems(res.items)
+    } catch {
+      setFeedItems([])
+    } finally {
+      setFeedLoading(false)
+    }
+  }
 
   // Sincronizar miembros cada vez que se ingresa a la página de comunidades
   useEffect(() => {
     onMembersUpdated?.()
   }, [onMembersUpdated])
+
+  useEffect(() => {
+    refreshFeed()
+  }, [activeCommunityId, user?.id, feedFilter])
 
   // Es responsable si no hay comunidad (modo creación) o si su rol en ella es RESPONSABLE o es el creador
   const isResponsable =
@@ -172,6 +199,16 @@ export default function CommunitiesPage({
                 style={{ background: '#2b6cb0', color: '#fff', border: 'none', borderRadius: '12px', padding: '12px 18px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}>
                 🌾 Almacén & Cosechas
               </button>
+              <button type="button" onClick={() => setSpace('ranking')}
+                style={{ background: '#b7791f', color: '#fff', border: 'none', borderRadius: '12px', padding: '12px 18px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}>
+                🏆 Ranking
+              </button>
+              {user && (
+                <button type="button" onClick={() => setProfileUserId(user.id)}
+                  style={{ background: '#1e4e3d', color: '#fff', border: '1px solid #cce197', borderRadius: '12px', padding: '12px 18px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}>
+                  🌿 Mi perfil y talentos
+                </button>
+              )}
             </>
           )}
         </div>
@@ -195,18 +232,45 @@ export default function CommunitiesPage({
 
         <section className="community-panel community-recent" aria-labelledby="community-recent-title">
           <h2 id="community-recent-title"><GardenIcon name="leaf"/>Lo más reciente en la comunidad</h2>
-          <p className="community-section-note">Un espacio que empieza contigo.</p>
-          <ul>{UPDATES.map(update => (
-            <li key={update.space}>
-              <button type="button" onClick={() => setSpace(update.space)}>
-                <span className="community-update-icon">{update.icon === 'calendar' ? <CommunityIcon name="calendar"/> : <GardenIcon name={update.icon}/>}</span>
-                <span><strong>{update.title}</strong><small>{update.subtitle}</small></span>
-                <CommunityIcon name="chevron"/>
-              </button>
-            </li>
-          ))}</ul>
+          <p className="community-section-note">Novedades reales de tu comunidad y avisos MSP.</p>
+          {activeCommunityId && user && (
+            <select
+              aria-label="Filtrar novedades"
+              value={feedFilter}
+              onChange={e => setFeedFilter(e.target.value)}
+              style={{ marginBottom: '10px', padding: '6px 10px', borderRadius: '8px', border: '1px solid #cbb584', background: '#fffdf7', fontSize: '0.84rem', width: '100%' }}
+            >
+              <option value="">Todas las novedades</option>
+              <option value="FORUM">Foro</option>
+              <option value="EXPERIENCE">Experiencias</option>
+              <option value="EVENT">Eventos locales</option>
+              <option value="MSP_NOTICE">Avisos MSP</option>
+              <option value="KNOWLEDGE">Saberes</option>
+            </select>
+          )}
+          {feedLoading ? (
+            <span className="community-empty-label">Cargando novedades...</span>
+          ) : feedItems.length === 0 ? (
+            <span className="community-empty-label">
+              {activeCommunityId ? 'Aún no hay publicaciones recientes en tu comunidad.' : 'Crea o únete a una comunidad para ver novedades reales.'}
+            </span>
+          ) : (
+            <ul>{feedItems.slice(0, 6).map(item => (
+              <li key={item.id}>
+                <button type="button" onClick={() => setSpace(item.targetSpace)}>
+                  <span className="community-update-icon">
+                    {item.targetSpace === 'activities' ? <CommunityIcon name="calendar"/> : item.targetSpace === 'conversations' ? <CommunityIcon name="chat"/> : <GardenIcon name={item.targetSpace === 'experience' ? 'seed' : 'history'}/>}
+                  </span>
+                  <span>
+                    <strong>{item.title}</strong>
+                    <small>{item.badge ? `${item.badge} · ` : ''}{item.authorName} · {new Date(item.createdAt).toLocaleDateString('es-EC')}</small>
+                  </span>
+                  <CommunityIcon name="chevron"/>
+                </button>
+              </li>
+            ))}</ul>
+          )}
           <button type="button" className="community-primary-button" onClick={() => setSpace('activities')}>Ver actividades<GardenIcon name="arrow"/></button>
-          <span className="community-empty-label">Sin publicaciones adicionales</span>
         </section>
       </div>
 
@@ -240,17 +304,35 @@ export default function CommunitiesPage({
         onClose={() => setWarehouseOpen(false)}
       />
     )}
+    {profileUserId && activeCommunityId && (
+      <MemberProfileModal
+        communityId={activeCommunityId}
+        userId={profileUserId}
+        onClose={() => setProfileUserId(null)}
+      />
+    )}
     {activeSpace && <CommunityDialog title={activeSpace.title} description={activeSpace.description} onClose={() => setSpace(null)}>
-      {space === 'communities' && community ? (
-        <CommunityOverview
-          community={community}
-          garden={garden}
-          acceptedMembersCount={acceptedMembersCount}
-          pendingInvitationsCount={pendingCommunityInvitationsCount}
-          onEdit={isResponsable ? editCommunity : undefined}
-          onGarden={onGarden}
-        />
-      ) : <div className="community-space-empty"><span className="community-space-symbol">{space === 'experience' || space === 'conversations' || space === 'activities' ? <CommunityIcon name={space === 'experience' ? 'camera' : space === 'conversations' ? 'chat' : 'calendar'}/> : <GardenIcon name={space === 'garden' ? 'seed' : space === 'communities' ? 'community' : 'history'}/>}</span><h3>Pronto podrás compartir en este espacio</h3><p>Estamos preparando las herramientas para registrar saberes, relatos fotográficos y asambleas.</p></div>}
+      {space === 'conversations' && (
+        <ForumSection communityId={activeCommunityId} currentUserId={user?.id} onChanged={refreshFeed} />
+      )}
+      {space === 'experience' && (
+        <ExperiencesSection communityId={activeCommunityId} currentUserId={user?.id} isResponsable={isResponsable} onChanged={refreshFeed} />
+      )}
+      {space === 'activities' && (
+        <EventsSection communityId={activeCommunityId} defaultProvince={communityProvince(community) || 'Pichincha'} onChanged={refreshFeed} />
+      )}
+      {(space === 'wisdom' || space === 'practice') && (
+        <KnowledgeSection communityId={activeCommunityId} currentUserId={user?.id} isResponsable={isResponsable} onChanged={refreshFeed} />
+      )}
+      {space === 'communities' && (
+        <DirectorySection onJoinOpen={() => { setSpace(null); setJoinOpen(true) }} />
+      )}
+      {space === 'garden' && (
+        <SharedGardensSection communityId={activeCommunityId} onOpenGarden={() => { setSpace(null); onGarden() }} />
+      )}
+      {space === 'ranking' && (
+        <RankingSection activeCommunityId={activeCommunityId} defaultProvince={communityProvince(community) || ''} />
+      )}
     </CommunityDialog>}
   </main>
 }

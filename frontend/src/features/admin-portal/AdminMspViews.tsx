@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import AdminIcon, { type AdminIconName } from './AdminIcon'
 import AdminMap from './AdminMap'
+import AdminMspCommunityInbox from './AdminMspCommunityInbox'
 import type { AdminNavKey, MspDashboardData } from './admin-types'
 import { adminApi } from '../../services/api'
 import communityLearning from '../../shared/assets/community-sections/aprender-v2.jpg'
@@ -720,6 +721,7 @@ export function MspDetail({ tab, data, setTab, onRefresh }: { tab: AdminNavKey; 
               </div>
             )}
           </AdminPanel>
+          <AdminMspCommunityInbox />
         </div>
       )
     })()}

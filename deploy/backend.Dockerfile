@@ -17,7 +17,7 @@ COPY --from=build --chown=node:node /app/node_modules ./node_modules
 COPY --from=build --chown=node:node /app/dist ./dist
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --from=build --chown=node:node /app/package.json ./
-RUN mkdir -p /app/prisma/data /app/uploads && chown -R node:node /app/prisma/data /app/uploads
+RUN mkdir -p /app/prisma/data /app/uploads /app/private_media && chown -R node:node /app/prisma/data /app/uploads /app/private_media
 USER node
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 CMD node -e "require('http').get('http://127.0.0.1:3000/api/health',r=>process.exit(r.statusCode===200?0:1)).on('error',()=>process.exit(1))"

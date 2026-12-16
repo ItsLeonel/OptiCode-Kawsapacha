@@ -10,12 +10,14 @@ services:
       PORT: "3000"
       DATABASE_URL: "file:./data/kawsapacha.db"
       UPLOADS_DIR: "/app/uploads"
+      PRIVATE_MEDIA_DIR: "/app/private_media"
       JWT_SECRET: "${JWT_SECRET:?Configura un JWT_SECRET seguro en .env}"
       JWT_EXPIRES_IN: "${JWT_EXPIRES_IN:-7d}"
       CORS_ORIGIN: "${PUBLIC_ORIGIN:?Configura PUBLIC_ORIGIN en .env}"
     volumes:
       - sqlite_data:/app/prisma/data
       - uploads_data:/app/uploads
+      - private_media_data:/app/private_media
     expose:
       - "3000"
 
@@ -40,5 +42,6 @@ services:
 volumes:
   sqlite_data:
   uploads_data:
+  private_media_data:
   caddy_data:
   caddy_config:

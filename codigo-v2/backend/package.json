@@ -1,0 +1,47 @@
+{
+  "name": "kawsapacha-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kawsapacha V1 — Backend API REST (Node.js + Express + TypeScript + Prisma + SQLite)",
+  "main": "dist/app.js",
+  "scripts": {
+    "dev": "ts-node-dev --respawn --transpile-only src/app.ts",
+    "build": "tsc",
+    "start": "node dist/app.js",
+    "test:activities": "ts-node tests/run-all-tests.ts",
+    "typecheck": "tsc --noEmit",
+    "prisma:migrate": "prisma migrate dev",
+    "prisma:seed": "ts-node prisma/seed.ts",
+    "reconcile:msp-v1": "ts-node scripts/reconcile-v1-awards.ts",
+    "prisma:studio": "prisma studio",
+    "prisma:reset": "prisma migrate reset --force",
+    "test": "npm run build && node --test tests/entity-photos.test.cjs tests/v2-features-and-quality.test.cjs tests/catalog-domain.test.cjs tests/notification-application.test.cjs tests/audit-application.test.cjs tests/auth-application.test.cjs tests/api-route-contract.test.cjs tests/route-method-compatibility.test.cjs tests/msp-content-application.test.cjs tests/msp-community-application.test.cjs tests/msp-activity-application.test.cjs tests/plant-write-application.test.cjs tests/mission-application.test.cjs tests/garden-access-application.test.cjs tests/garden-application.test.cjs tests/community-application.test.cjs tests/harvest-application.test.cjs tests/plant-read-lifecycle.test.cjs tests/activity-read-application.test.cjs tests/activity-void-application.test.cjs tests/care-application.test.cjs tests/technical-admin-application.test.cjs tests/members-application.test.cjs tests/invitation-application.test.cjs tests/care-domain.test.cjs tests/plant-domain.test.cjs tests/resource-domain.test.cjs tests/auth-domain.test.cjs tests/architecture-access-application.test.cjs tests/community-ecosystem.test.cjs",
+    "check:architecture": "node scripts/check-architecture.cjs"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.0",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.5.0"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.0",
+    "@types/jsonwebtoken": "^9.0.7",
+    "@types/multer": "^2.3.0",
+    "@types/node": "^22.20.5",
+    "prisma": "^5.22.0",
+    "ts-node-dev": "^2.0.0",
+    "typescript": "~5.6.0"
+  },
+  "allowScripts": {
+    "@prisma/client@5.22.0": true,
+    "@prisma/engines@5.22.0": true,
+    "prisma@5.22.0": true
+  }
+}

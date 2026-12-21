@@ -1,0 +1,788 @@
+// Kawsapacha V1.1 — Esquema Prisma con SQLite (Ampliado)
+// Responsable: Ronny Veloz (Rodni15)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+// ─── USUARIOS Y AUTENTICACIÓN ─────────────────────────────────────────────────
+
+model User {
+  id           String   @id @default(cuid())
+  name         String
+  email        String   @unique
+  passwordHash String
+  role         String   @default("USUARIO") // ADMIN_TECNICO | ADMIN_MSP | USUARIO
+  isActive     Boolean  @default(true)
+
+  // Consentimientos legales obligatorios al registrarse (nullable por compatibilidad con cuentas previas)
+  termsAcceptedAt      DateTime?
+  termsVersion         String?
+  privacyAcceptedAt    DateTime?
+  privacyVersion       String?
+  forumRulesAcceptedAt DateTime?
+  forumRulesVersion    String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  communitiesCreated   Community[]       @relation("CommunityCreator")
+  communityMemberships CommunityMember[]
+  gardensCreated       RealGarden[]      @relation("GardenCreator")
+  plantsRegistered     CultivatedPlant[] @relation("PlantRegistrar")
+  careLogs             CareLog[]
+  harvestsPerformed    HarvestRecord[]
+  activitiesPerformed  GardenActivity[]  @relation("ActivityActor")
+  rewardLedgers        RewardLedger[]
+  badges               UserBadge[]
+  missionsProgress     UserMissionProgress[]
+  notifications        Notification[]
+  auditLogs            AuditLog[]        @relation("ActorAuditLogs")
+
+  forumThreads         ForumThread[]     @relation("ForumThreadAuthor")
+  forumReplies         ForumReply[]      @relation("ForumReplyAuthor")
+  forumReports         ForumReport[]     @relation("ForumReporter")
+  experiences          GardenExperience[] @relation("ExperienceAuthor")
+  eventsCreated        CommunityEvent[]  @relation("CommunityEventCreator")
+  eventInterests       CommunityEventInterest[]
+  knowledgeEntries     CommunityKnowledge[] @relation("KnowledgeAuthor")
+  talents              MemberTalent[]    @relation("TalentOwner")
+
+  @@map("users")
+}
+
+// ─── COMUNIDADES ─────────────────────────────────────────────────────────────
+
+model Community {
+  id          String  @id @default(cuid())
+  name        String
+  responsible String
+  location    String
+  description String
+  type        String  @default("personal")
+  province    String?
+  cantonCode  String?
+  parishCode  String?
+  sector      String?
+  photoUrl    String?
+
+  status       String    @default("PENDING") // PENDING | APPROVED | NEEDS_CHANGES | REJECTED | SUSPENDED
+  reviewedById String?
+  reviewReason String?
+  reviewedAt   DateTime?
+
+  creatorId String
+  creator   User   @relation("CommunityCreator", fields: [creatorId], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  members     CommunityMember[]
+  invitations CommunityInvitation[]
+  gardens     RealGarden[]
+  resources   CommunityResource[]
+  harvests    HarvestRecord[]
+
+  forumThreads     ForumThread[]
+  forumReports     ForumReport[]
+  experiences      GardenExperience[]
+  events           CommunityEvent[]
+  knowledgeEntries CommunityKnowledge[]
+  talents          MemberTalent[]
+
+  @@map("communities")
+}
+
+model CommunityMember {
+  id              String @id @default(cuid())
+  communityId     String
+  userId          String
+  // RESPONSABLE | CUIDADOR | PARTICIPANTE
+  roleInCommunity String @default("PARTICIPANTE")
+  // PENDING | ACCEPTED | REJECTED
+  status          String @default("ACCEPTED")
+
+  joinedAt DateTime @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([communityId, userId])
+  @@map("community_members")
+}
+
+model CommunityInvitation {
+  id          String   @id @default(cuid())
+  communityId String
+  email       String
+  role        String   @default("PARTICIPANTE")
+  status      String   @default("PENDING") // PENDING | ACCEPTED | REJECTED
+  invitedById String
+  createdAt   DateTime @default(now())
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@map("community_invitations")
+}
+
+// ─── HUERTOS REALES ───────────────────────────────────────────────────────────
+
+model RealGarden {
+  id      String @id @default(cuid())
+  name    String
+  kind    String // ground | pots | vertical | hanging
+  areaM2  Float
+
+  province     String
+  provinceCode String
+  canton       String  @default("")
+  cantonCode   String?
+  parish       String  @default("")
+  parishCode   String?
+  reference    String  @default("")
+
+  latitude  Float?
+  longitude Float?
+
+  irrigationAvailability String  @default("unknown")
+  soilType               String?
+  characteristics        String? @default("{}")
+  photoUrl               String?
+
+  communityId String?
+  community   Community? @relation(fields: [communityId], references: [id])
+
+  createdById String
+  createdBy   User   @relation("GardenCreator", fields: [createdById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  plants     CultivatedPlant[]
+  harvests   HarvestRecord[]
+  activities GardenActivity[]
+
+  reviewStatus String    @default("PENDING")
+  reviewedById String?
+  reviewReason String?
+  reviewedAt   DateTime?
+
+  @@index([reviewStatus])
+  @@index([province, kind])
+  @@map("real_gardens")
+}
+
+// ─── CATÁLOGO DE PLANTAS MEDICINALES ─────────────────────────────────────────
+
+model MedicinalCatalog {
+  id                      String @id @default(cuid())
+  name                    String
+  latinName               String
+  icon                    String
+  description             String @default("")
+  medicinalProperties     String @default("")
+  preparation             String @default("")
+  contraindications       String @default("")
+  defaultPhotoUrl         String @default("")
+  // Ficha botánica/regional — cadenas JSON: arrays de nombres, regiones y usos.
+  otherNames              String @default("[]")
+  family                  String @default("")
+  altitude                String @default("")
+  provinces               String @default("")
+  regions                 String @default("[]")
+  usageTags               String @default("[]")
+  cycleCategory           String @default("")
+  traditionalClassification String @default("")
+  careNotes               String @default("")
+  sourceLabel             String @default("")
+  sourceUrl               String @default("")
+  regionalNote            String @default("")
+  registerStatus          String @default("DOCUMENTADA")
+  photoSourceUrl          String @default("")
+  photoCredit             String @default("")
+  // Calendario agrícola y cuidados
+  wateringFrequencyDays   Int    @default(3)
+  fertilizerFrequencyDays Int    @default(30)
+  growthCycleDays         Int    @default(45)
+  bestPlantingSeason      String @default("Todo el año")
+  lunarPhaseTip           String @default("Sembrar en cuarto creciente para mayor vigor foliar")
+
+  createdAt DateTime @default(now())
+
+  cultivatedPlants CultivatedPlant[]
+
+  retiredAt DateTime?
+  managedAt DateTime?
+
+  @@index([retiredAt])
+  @@map("medicinal_catalog")
+}
+
+// ─── HUERTO VIRTUAL 2D — PLANTAS CULTIVADAS ───────────────────────────────────
+
+model CultivatedPlant {
+  id String @id @default(cuid())
+
+  plotIndex Int? // 0 a 5 (UNIQUE por huerto); null = archivada
+
+  speciesId String
+  species   MedicinalCatalog @relation(fields: [speciesId], references: [id])
+
+  realGardenId String
+  realGarden   RealGarden @relation(fields: [realGardenId], references: [id])
+
+  photoUrl  String @default("")
+  photoPath String @default("")
+  photoMime String @default("")
+  photoSize Int    @default(0)
+
+  customName   String   @default("")
+  plantingDate DateTime @default(now())
+  notes        String   @default("")
+
+  // Estado del ciclo de vida: GROWING | READY_TO_HARVEST | HARVESTED | REGROWING | ARCHIVED
+  lifecycleStatus  String    @default("GROWING")
+  observedState    String    @default("not-documented")
+  lastHarvestDate  DateTime?
+  archivedAt       DateTime?
+
+  // Estado de revisión institucional (siembra): PENDING | APPROVED | NEEDS_CHANGES | REJECTED
+  // Default histórico de SQLite; el servicio V1 fija APPROVED al registrar.
+  // reviewedAt de la actividad de siembra distingue auditoría humana posterior.
+  reviewStatus     String    @default("PENDING")
+
+  registeredById String
+  registeredBy   User   @relation("PlantRegistrar", fields: [registeredById], references: [id])
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  careLogs   CareLog[]
+  activities GardenActivity[]
+
+  @@unique([realGardenId, plotIndex])
+  @@map("cultivated_plants")
+}
+
+// ─── BITÁCORA DE CUIDADOS ─────────────────────────────────────────────────────
+
+model CareLog {
+  id          String   @id @default(cuid())
+  plantId     String
+  // WATERING | FERTILIZER | PRUNING | PEST_CONTROL | OTHER
+  actionType  String
+  notes       String   @default("")
+  performedAt DateTime @default(now())
+  userId      String
+
+  plant      CultivatedPlant  @relation(fields: [plantId], references: [id], onDelete: Cascade)
+  user       User             @relation(fields: [userId], references: [id])
+  activities GardenActivity[]
+
+  @@map("care_logs")
+}
+
+// ─── COSECHAS ─────────────────────────────────────────────────────────────────
+
+model HarvestRecord {
+  id               String   @id @default(cuid())
+  communityId      String?
+  realGardenId     String
+  speciesName      String
+  speciesLatinName String   @default("")
+  quantity         String
+  harvestDate      DateTime @default(now())
+  harvestedById    String
+  notes            String   @default("")
+
+  community   Community?       @relation(fields: [communityId], references: [id])
+  realGarden  RealGarden       @relation(fields: [realGardenId], references: [id])
+  harvestedBy User             @relation(fields: [harvestedById], references: [id])
+  activities  GardenActivity[]
+
+  @@map("harvest_records")
+}
+
+// ─── BODEGA Y RECURSOS COMUNITARIOS ──────────────────────────────────────────
+
+model CommunityResource {
+  id          String @id @default(cuid())
+  communityId String
+  name        String
+  // TOOL | IMPLEMENT | SEED | FERTILIZER | SUPPLY
+  category    String
+  quantity    Int    @default(1)
+  unit        String @default("unidades")
+  // DISPONIBLE | EN_USO | MANTENIMIENTO | AGOTADO
+  status      String @default("DISPONIBLE")
+  description String @default("")
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+
+  @@index([communityId, category])
+  @@map("community_resources")
+}
+
+// ─── BITÁCORA VIVA Y ACTIVIDADES AGRÍCOLAS ────────────────────────────────────
+
+model GardenActivity {
+  id               String    @id @default(cuid())
+  gardenId         String
+  actorUserId      String
+  // preparation | weeding | sowing | watering | fertilizing | hilling | plant_bath | observation | harvest | sowing_ritual | gratitude_ritual | signage | postharvest
+  type             String
+  performedDate    String    // YYYY-MM-DD
+  createdAt        DateTime  @default(now())
+  targetKind       String    // garden | plot | plant
+  plantId          String?
+  plotIndex        Int?
+  notes            String    @default("")
+  details          String    @default("{}") // JSON string con cantidades, método, etc.
+  hoursWorked      Float?    // Horas trabajadas declaradas en la actividad (0.25 a 16)
+  lunarPhase       String?   // Fase lunar orientativa vigente en performedDate (nombre Kichwa)
+  clientActivityId String?   @unique       // Idempotencia
+  voidedAt         DateTime?
+  voidReason       String?
+  voidedByUserId   String?
+  careLogId        String?
+  harvestRecordId  String?
+
+  // Estado de auditoría y revisión MSP
+  reviewStatus     String    @default("PENDING") // Default legado; las altas V1 usan APPROVED. PENDING | APPROVED | NEEDS_CHANGES | REJECTED
+  reviewedById     String?
+  reviewReason     String?
+  reviewedAt       DateTime?
+
+  garden        RealGarden       @relation(fields: [gardenId], references: [id], onDelete: Cascade)
+  actorUser     User             @relation("ActivityActor", fields: [actorUserId], references: [id])
+  plant         CultivatedPlant? @relation(fields: [plantId], references: [id], onDelete: SetNull)
+  careLog       CareLog?         @relation(fields: [careLogId], references: [id], onDelete: SetNull)
+  harvestRecord HarvestRecord?   @relation(fields: [harvestRecordId], references: [id], onDelete: SetNull)
+  evidences     ActivityEvidence[]
+
+  @@index([gardenId, performedDate])
+  @@index([actorUserId])
+  @@index([reviewStatus])
+  @@map("garden_activities")
+}
+
+model ActivityEvidence {
+  id         String   @id @default(cuid())
+  activityId String
+  filePath   String
+  fileUrl    String
+  mimeType   String
+  fileSize   Int
+  createdAt  DateTime @default(now())
+
+  activity GardenActivity @relation(fields: [activityId], references: [id], onDelete: Cascade)
+
+  @@map("activity_evidences")
+}
+
+// ─── MOTOR DE RECOMPENSAS: SEMILLAS DE VIDA (LEDGER) ──────────────────────────
+
+model RewardLedger {
+  id                 String    @id @default(cuid())
+  userId             String
+  eventType          String    // activity.watering, activity.sowing, etc.
+  ruleKey            String    // activity.watering.daily_limit, etc.
+  sourceId           String    // ID del registro que originó la recompensa
+  pointsDelta        Int       // Puntos (+5, +20, o reversión -5)
+  reason             String
+  status             String    @default("CONFIRMED") // CONFIRMED | REVERSED | PENDING
+  ruleVersion        Int       @default(1)
+  awardedAt          DateTime  @default(now())
+  reversalOfLedgerId String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, eventType, sourceId])
+  @@index([userId, awardedAt])
+  @@map("reward_ledgers")
+}
+
+// ─── MISIONES E INSIGNIAS FUNCIONALES ─────────────────────────────────────────
+
+model UserBadge {
+  id       String   @id @default(cuid())
+  userId   String
+  badgeId  String   // first-sowing | care | observer | harvest | lunar-cycle
+  earnedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, badgeId])
+  @@map("user_badges")
+}
+
+model UserMissionProgress {
+  id           String    @id @default(cuid())
+  userId       String
+  missionId    String    // care | observer | lunar-cycle
+  currentValue Int       @default(0)
+  targetValue  Int
+  completed    Boolean   @default(false)
+  completedAt  DateTime?
+  updatedAt    DateTime  @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, missionId])
+  @@map("user_mission_progress")
+}
+
+// ─── NOTIFICACIONES DEL SISTEMA ───────────────────────────────────────────────
+
+model Notification {
+  id         String   @id @default(cuid())
+  userId     String
+  type       String   // COMMUNITY_APPROVED | COMMUNITY_REJECTED | COMMUNITY_NEEDS_CHANGES | ACTIVITY_APPROVED | ACTIVITY_REJECTED | ACTIVITY_NEEDS_CHANGES | BADGE_EARNED
+  title      String
+  message    String
+  resourceId String?  // ID de la comunidad o actividad relacionada
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@map("notifications")
+}
+
+// ─── LOG DE AUDITORÍA INMUTABLE ───────────────────────────────────────────────
+
+model AuditLog {
+  id             String   @id @default(cuid())
+  actorId        String
+  action         String   // REVIEW_COMMUNITY | REVIEW_ACTIVITY | PROVISION_MSP | TOGGLE_USER_STATUS | UPDATE_REWARD_RULE
+  targetResource String   // community | activity | user | reward_rule
+  targetId       String
+  details        String   @default("{}") // JSON string con datos antes/después o motivo
+  ipAddress      String?
+  timestamp      DateTime @default(now())
+
+  actor User @relation("ActorAuditLogs", fields: [actorId], references: [id])
+
+  @@index([targetResource, targetId])
+  @@index([actorId, timestamp])
+  @@map("audit_logs")
+}
+
+// ─── REGLAS DE RECOMPENSAS VERSIONADAS (MSP) ──────────────────────────────────
+
+model RewardRule {
+  id           String    @id @default(cuid())
+  activityType String
+  points       Int
+  dailyCap     Int       @default(50)
+  version      Int       @default(1)
+  isActive     Boolean   @default(true)
+  validFrom    DateTime  @default(now())
+  validTo      DateTime?
+  createdById  String
+  createdAt    DateTime  @default(now())
+
+  @@index([activityType, isActive])
+  @@map("reward_rules")
+}
+
+// ─── DEFINICIÓN DE MISIONES EDITABLES (MSP) ──────────────────────────────────
+
+model MissionDefinition {
+  id          String   @id @default(cuid())
+  code        String   @unique // care | observer | lunar-cycle
+  title       String
+  description String
+  targetValue Int
+  icon        String   @default("🎯")
+  status      String   @default("PUBLISHED") // DRAFT | PUBLISHED | ARCHIVED
+  version     Int      @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("mission_definitions")
+}
+
+// ─── EVENTOS INSTITUCIONALES DEL MSP ──────────────────────────────────────────
+
+model MspInstitutionalEvent {
+  id          String   @id @default(cuid())
+  name        String
+  description String   @default("")
+  date        String
+  province    String   @default("Pichincha")
+  canton      String?
+  scope       String   @default("NACIONAL") // NACIONAL | PROVINCIAL | CANTONAL
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("msp_institutional_events")
+}
+
+// ─── RECURSOS EDUCATIVOS DEL MSP ──────────────────────────────────────────────
+
+model MspEducationalResource {
+  id          String   @id @default(cuid())
+  title       String
+  description String   @default("")
+  kind        String   @default("GUIA") // GUIA | MANUAL | FICHA | VIDEO
+  fileUrl     String?
+  published   Boolean  @default(true)
+  createdById String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("msp_educational_resources")
+}
+
+// ─── FORO COMUNITARIO Y MODERACIÓN (FASE 1) ───────────────────────────────────
+
+model ForumThread {
+  id             String    @id @default(cuid())
+  communityId    String
+  authorId       String
+  title          String
+  content        String
+  // CONSULTA | SABER | PRACTICA | ORGANIZACION | OTRO
+  category       String    @default("CONSULTA")
+  // OPEN | CLOSED | HIDDEN
+  status         String    @default("OPEN")
+  moderationNote String?
+  moderatedById  String?
+  moderatedAt    DateTime?
+  isDeleted      Boolean   @default(false)
+  deletedAt      DateTime?
+  deletedById    String?
+  lastActivityAt DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  community Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User          @relation("ForumThreadAuthor", fields: [authorId], references: [id])
+  replies   ForumReply[]
+  reports   ForumReport[]
+
+  @@index([communityId, lastActivityAt])
+  @@index([communityId, status, isDeleted])
+  @@map("forum_threads")
+}
+
+model ForumReply {
+  id             String    @id @default(cuid())
+  threadId       String
+  authorId       String
+  content        String
+  // VISIBLE | HIDDEN
+  status         String    @default("VISIBLE")
+  moderationNote String?
+  moderatedById  String?
+  moderatedAt    DateTime?
+  isDeleted      Boolean   @default(false)
+  deletedAt      DateTime?
+  deletedById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  thread  ForumThread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author  User          @relation("ForumReplyAuthor", fields: [authorId], references: [id])
+  reports ForumReport[]
+
+  @@index([threadId, createdAt])
+  @@map("forum_replies")
+}
+
+model ForumReport {
+  id             String    @id @default(cuid())
+  communityId    String
+  // THREAD | REPLY
+  targetType     String
+  threadId       String?
+  replyId        String?
+  reporterId     String
+  reason         String
+  // PENDING | RESOLVED_HIDDEN | DISMISSED | ESCALATED_MSP
+  status         String    @default("PENDING")
+  resolutionNote String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  community Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  thread    ForumThread? @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  reply     ForumReply?  @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  reporter  User         @relation("ForumReporter", fields: [reporterId], references: [id])
+
+  @@index([communityId, status])
+  @@index([status, createdAt])
+  @@map("forum_reports")
+}
+
+// ─── EXPERIENCIAS DEL HUERTO (FASE 2 — SIN PUNTOS AGRÍCOLAS) ──────────────────
+
+model GardenExperience {
+  id          String    @id @default(cuid())
+  communityId String
+  authorId    String
+  title       String
+  content     String
+  // COSECHA | SIEMBRA | APRENDIZAJE | TESTIMONIO
+  category    String    @default("TESTIMONIO")
+  // COMMUNITY_ONLY | PUBLIC_COMMUNITIES
+  visibility  String    @default("COMMUNITY_ONLY")
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+  deletedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  community Community         @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User              @relation("ExperienceAuthor", fields: [authorId], references: [id])
+  photos    ExperiencePhoto[]
+
+  @@index([communityId, createdAt])
+  @@map("garden_experiences")
+}
+
+model ExperiencePhoto {
+  id           String   @id @default(cuid())
+  experienceId String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  caption      String   @default("")
+  createdAt    DateTime @default(now())
+
+  experience GardenExperience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId])
+  @@map("experience_photos")
+}
+
+// ─── EVENTOS, TALLERES Y MINGAS LOCALES (FASE 3) ──────────────────────────────
+
+model CommunityEvent {
+  id               String    @id @default(cuid())
+  communityId      String
+  createdById      String
+  title            String
+  description      String    @default("")
+  startsAt         DateTime
+  endsAt           DateTime?
+  timezone         String    @default("America/Guayaquil")
+  province         String
+  canton           String?
+  approximatePlace String    @default("")
+  // SCHEDULED | CANCELLED | FINISHED
+  status           String    @default("SCHEDULED")
+  cancelledReason  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  community Community                @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdBy User                     @relation("CommunityEventCreator", fields: [createdById], references: [id])
+  interests CommunityEventInterest[]
+
+  @@index([communityId, startsAt])
+  @@index([status, startsAt])
+  @@map("community_events")
+}
+
+model CommunityEventInterest {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  event CommunityEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@map("community_event_interests")
+}
+
+// ─── APRENDER JUNTOS: SABERES Y RECURSOS COMUNITARIOS (FASE 4) ────────────────
+
+model CommunityKnowledge {
+  id           String    @id @default(cuid())
+  communityId  String
+  authorId     String
+  title        String
+  summary      String
+  content      String
+  source       String
+  // SABER_TRADICIONAL | PRACTICA_CULTIVO | USO_PLANTAS | GUIA_COMUNITARIA
+  category     String    @default("SABER_TRADICIONAL")
+  // TRADITIONAL_TESTIMONY | COMMUNITY_PROPOSAL | MSP_VALIDATED
+  originType   String    @default("TRADITIONAL_TESTIMONY")
+  // PENDING_REVIEW | VALIDATED | NEEDS_CHANGES | REJECTED
+  reviewStatus String    @default("PENDING_REVIEW")
+  reviewedById String?
+  reviewNote   String?
+  reviewedAt   DateTime?
+  isDeleted    Boolean   @default(false)
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User      @relation("KnowledgeAuthor", fields: [authorId], references: [id])
+
+  @@index([communityId, reviewStatus, isDeleted])
+  @@map("community_knowledge")
+}
+
+// ─── TALENTOS CERTIFICADOS DE INTEGRANTES (FASE 7) ────────────────────────────
+
+model MemberTalent {
+  id               String    @id @default(cuid())
+  userId           String
+  communityId      String
+  name             String
+  description      String    @default("")
+  // DECLARED | PENDING_REVIEW | CERTIFIED | REJECTED | REVOKED
+  status           String    @default("DECLARED")
+  evidenceFilePath String?
+  evidenceMime     String?
+  evidenceSize     Int?
+  evidenceNotes    String?
+  reviewedById     String?
+  reviewReason     String?
+  reviewedAt       DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user      User                  @relation("TalentOwner", fields: [userId], references: [id], onDelete: Cascade)
+  community Community             @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  history   MemberTalentHistory[]
+
+  @@index([userId, communityId])
+  @@index([status, createdAt])
+  @@map("member_talents")
+}
+
+model MemberTalentHistory {
+  id         String   @id @default(cuid())
+  talentId   String
+  actorId    String
+  fromStatus String
+  toStatus   String
+  reason     String   @default("")
+  createdAt  DateTime @default(now())
+
+  talent MemberTalent @relation(fields: [talentId], references: [id], onDelete: Cascade)
+
+  @@index([talentId, createdAt])
+  @@map("member_talent_history")
+}

@@ -36,7 +36,7 @@ export const prismaGardenRepository:GardenRepository={
   const limit=Math.min(500,Math.max(1,filters.limit??200))
   return prisma.realGarden.findMany({
    where:{
-    reviewStatus:{not:'REJECTED'},
+    reviewStatus:'APPROVED',
     ...(filters.province?{province:filters.province}:{}),
     ...(filters.kind?{kind:filters.kind}:{}),
     OR:[

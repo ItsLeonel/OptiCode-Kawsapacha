@@ -423,3 +423,54 @@ Permite a QA y al frontend validar la disponibilidad del backend y la conexión 
   }
   ```
 
+
+
+---
+
+### 2.7. Ecosistema Comunitario Completo (Rama `feature/comunidades-foro-experiencias`)
+
+> Todos los endpoints requieren JWT (`Authorization: Bearer <token>`). Los endpoints bajo `/communities/:id/...` validan pertenencia activa (`CommunityMember.status = 'ACCEPTED'`) o rol `ADMIN_MSP`/`ADMIN_TECNICO` para evitar IDOR.
+
+#### Foro comunitario y moderación (`/communities/:id/forum` y `/admin/msp/forum-reports`)
+- `GET /communities/:id/forum/threads?q=&category=&status=&page=&limit=` — Lista hilos con búsqueda, filtros, contador real de respuestas y reglas de participación C-11.
+- `POST /communities/:id/forum/threads` — Crea hilo con validación server-side, sanitización XSS y límite anti-spam.
+- `GET /communities/:id/forum/threads/:threadId` — Detalle del hilo y respuestas paginadas.
+- `PATCH /communities/:id/forum/threads/:threadId` — Edición por el autor (solo si estado `OPEN`).
+- `PATCH /communities/:id/forum/threads/:threadId/moderate` — Cambio de estado (`OPEN | CLOSED | HIDDEN`) por `RESPONSABLE` o `ADMIN_MSP` con motivo auditado (`AuditLog`) y notificación real.
+- `DELETE /communities/:id/forum/threads/:threadId` — Eliminación lógica por autor o moderador.
+- `POST /communities/:id/forum/threads/:threadId/replies` — Responder (bloqueado si el hilo está `CLOSED`; notifica al autor).
+- `PATCH /communities/:id/forum/replies/:replyId` y `DELETE /communities/:id/forum/replies/:replyId`.
+- `POST /communities/:id/forum/reports` — Reportar hilo o respuesta con motivo.
+- `GET /communities/:id/forum/reports` y `POST /communities/:id/forum/reports/:reportId/resolve` — Moderación local (`RESOLVED_HIDDEN | DISMISSED | ESCALATED_MSP`).
+- `GET /admin/msp/forum-reports` y `POST /admin/msp/forum-reports/:reportId/resolve` — Bandeja institucional `ADMIN_MSP`.
+
+#### Experiencias del huerto (`/communities/:id/experiences`)
+- `GET /communities/:id/experiences?q=&category=&page=&limit=` — Lista galería de experiencias.
+- `POST /communities/:id/experiences` — Multipart (`photos`, máx. 4 archivos JPG/PNG/WebP de hasta 4 MB validados por magic bytes). **No otorga Semillas de vida ni modifica `RewardLedger`.**
+- `GET /communities/:id/experiences/:expId`, `PATCH`, `DELETE` (borrado lógico).
+- `GET /communities/:id/experiences/:expId/photos/:photoId` — Entrega binaria autorizada (almacenadas en `private_media/experiences/`, nunca accesibles por URL pública directa).
+
+#### Eventos, talleres y mingas (`/communities/:id/events`)
+- `GET /communities/:id/events?scope=&status=&province=&includePast=` — Agenda unificada de eventos locales (`CommunityEvent`) y eventos oficiales MSP (`MspInstitutionalEvent`).
+- `POST /communities/:id/events`, `PATCH /:eventId`, `POST /:eventId/cancel` — Gestión local exclusiva de `RESPONSABLE` (notifica a integrantes).
+- `POST /communities/:id/events/:eventId/interest` — Registro/retiro de participación de integrantes.
+
+#### Aprender juntos: saberes y recursos (`/communities/:id/knowledge` y `/admin/msp/knowledge-proposals`)
+- `GET /communities/:id/knowledge?q=&category=&reviewStatus=` — Saberes comunitarios + recursos publicados de `MspEducationalResource` + aviso educativo obligatorio.
+- `POST /communities/:id/knowledge` — Propuesta con fuente obligatoria (`TRADITIONAL_TESTIMONY` o `COMMUNITY_PROPOSAL`; el cliente nunca puede marcar `MSP_VALIDATED`).
+- `PATCH` / `DELETE` por autor/moderador.
+- `GET /admin/msp/knowledge-proposals` y `POST /admin/msp/knowledge-proposals/:knowledgeId/review` — Validación, solicitud de correcciones o rechazo por `ADMIN_MSP` con `AuditLog` y `Notification`.
+
+#### Muro de novedades, directorio y huertos compartidos
+- `GET /communities/:id/feed?type=&page=&limit=` — Muro persistente agregando foro, experiencias, eventos locales/MSP y saberes.
+- `GET /communities/directory?q=&province=&type=&page=&limit=` — Directorio real «Nuestras comunidades» sin exposición de datos privados.
+- `GET /communities/:id/shared-gardens` — Huertos reales autorizados de la comunidad.
+
+#### Ranking nacional/provincial (`/communities/ranking`)
+- `GET /communities/ranking?scope=national|province&province=&mode=total|normalized&communityId=` — Agregación 100% en servidor desde `RewardLedger` (restando reversiones) + `GardenActivity` + `Community` (`status = 'APPROVED'`), desempates deterministas y versión de regla `c01-v1-propuesta`.
+
+#### Perfiles de integrantes y talentos certificados
+- `GET /communities/:id/members/:userId/profile` — Ficha de integrante reutilizando `rewards.service.ts` (nivel, puntos, insignias), distinguiendo rol global, rol comunitario y nivel; oculta email en vista de terceros (privacidad C-04).
+- `POST /communities/:id/talents` — Declarar talento (`DECLARED`) o solicitar certificación (`PENDING_REVIEW`) con evidencia privada (JPG/PNG/WebP/PDF hasta 5 MB).
+- `GET /communities/:id/talents/:talentId/evidence` — Descarga autorizada solo para titular o `ADMIN_MSP`.
+- `GET /admin/msp/talents` y `POST /admin/msp/talents/:talentId/review` — Certificación (`CERTIFIED`), rechazo (`REJECTED`) o revocación (`REVOKED`) exclusiva de `ADMIN_MSP` con historial verificable en `MemberTalentHistory`, `AuditLog` y `Notification`.

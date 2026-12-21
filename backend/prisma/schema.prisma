@@ -36,6 +36,15 @@ model User {
   notifications        Notification[]
   auditLogs            AuditLog[]        @relation("ActorAuditLogs")
 
+  forumThreads         ForumThread[]     @relation("ForumThreadAuthor")
+  forumReplies         ForumReply[]      @relation("ForumReplyAuthor")
+  forumReports         ForumReport[]     @relation("ForumReporter")
+  experiences          GardenExperience[] @relation("ExperienceAuthor")
+  eventsCreated        CommunityEvent[]  @relation("CommunityEventCreator")
+  eventInterests       CommunityEventInterest[]
+  knowledgeEntries     CommunityKnowledge[] @relation("KnowledgeAuthor")
+  talents              MemberTalent[]    @relation("TalentOwner")
+
   @@map("users")
 }
 
@@ -70,6 +79,13 @@ model Community {
   gardens     RealGarden[]
   resources   CommunityResource[]
   harvests    HarvestRecord[]
+
+  forumThreads     ForumThread[]
+  forumReports     ForumReport[]
+  experiences      GardenExperience[]
+  events           CommunityEvent[]
+  knowledgeEntries CommunityKnowledge[]
+  talents          MemberTalent[]
 
   @@map("communities")
 }
@@ -505,4 +521,246 @@ model MspEducationalResource {
   updatedAt   DateTime @updatedAt
 
   @@map("msp_educational_resources")
+}
+
+// ─── FORO COMUNITARIO Y MODERACIÓN (FASE 1) ───────────────────────────────────
+
+model ForumThread {
+  id             String    @id @default(cuid())
+  communityId    String
+  authorId       String
+  title          String
+  content        String
+  // CONSULTA | SABER | PRACTICA | ORGANIZACION | OTRO
+  category       String    @default("CONSULTA")
+  // OPEN | CLOSED | HIDDEN
+  status         String    @default("OPEN")
+  moderationNote String?
+  moderatedById  String?
+  moderatedAt    DateTime?
+  isDeleted      Boolean   @default(false)
+  deletedAt      DateTime?
+  deletedById    String?
+  lastActivityAt DateTime  @default(now())
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  community Community     @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User          @relation("ForumThreadAuthor", fields: [authorId], references: [id])
+  replies   ForumReply[]
+  reports   ForumReport[]
+
+  @@index([communityId, lastActivityAt])
+  @@index([communityId, status, isDeleted])
+  @@map("forum_threads")
+}
+
+model ForumReply {
+  id             String    @id @default(cuid())
+  threadId       String
+  authorId       String
+  content        String
+  // VISIBLE | HIDDEN
+  status         String    @default("VISIBLE")
+  moderationNote String?
+  moderatedById  String?
+  moderatedAt    DateTime?
+  isDeleted      Boolean   @default(false)
+  deletedAt      DateTime?
+  deletedById    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  thread  ForumThread   @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author  User          @relation("ForumReplyAuthor", fields: [authorId], references: [id])
+  reports ForumReport[]
+
+  @@index([threadId, createdAt])
+  @@map("forum_replies")
+}
+
+model ForumReport {
+  id             String    @id @default(cuid())
+  communityId    String
+  // THREAD | REPLY
+  targetType     String
+  threadId       String?
+  replyId        String?
+  reporterId     String
+  reason         String
+  // PENDING | RESOLVED_HIDDEN | DISMISSED | ESCALATED_MSP
+  status         String    @default("PENDING")
+  resolutionNote String?
+  resolvedById   String?
+  resolvedAt     DateTime?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+
+  community Community    @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  thread    ForumThread? @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  reply     ForumReply?  @relation(fields: [replyId], references: [id], onDelete: Cascade)
+  reporter  User         @relation("ForumReporter", fields: [reporterId], references: [id])
+
+  @@index([communityId, status])
+  @@index([status, createdAt])
+  @@map("forum_reports")
+}
+
+// ─── EXPERIENCIAS DEL HUERTO (FASE 2 — SIN PUNTOS AGRÍCOLAS) ──────────────────
+
+model GardenExperience {
+  id          String    @id @default(cuid())
+  communityId String
+  authorId    String
+  title       String
+  content     String
+  // COSECHA | SIEMBRA | APRENDIZAJE | TESTIMONIO
+  category    String    @default("TESTIMONIO")
+  // COMMUNITY_ONLY | PUBLIC_COMMUNITIES
+  visibility  String    @default("COMMUNITY_ONLY")
+  isDeleted   Boolean   @default(false)
+  deletedAt   DateTime?
+  deletedById String?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  community Community         @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User              @relation("ExperienceAuthor", fields: [authorId], references: [id])
+  photos    ExperiencePhoto[]
+
+  @@index([communityId, createdAt])
+  @@map("garden_experiences")
+}
+
+model ExperiencePhoto {
+  id           String   @id @default(cuid())
+  experienceId String
+  filePath     String
+  mimeType     String
+  fileSize     Int
+  caption      String   @default("")
+  createdAt    DateTime @default(now())
+
+  experience GardenExperience @relation(fields: [experienceId], references: [id], onDelete: Cascade)
+
+  @@index([experienceId])
+  @@map("experience_photos")
+}
+
+// ─── EVENTOS, TALLERES Y MINGAS LOCALES (FASE 3) ──────────────────────────────
+
+model CommunityEvent {
+  id               String    @id @default(cuid())
+  communityId      String
+  createdById      String
+  title            String
+  description      String    @default("")
+  startsAt         DateTime
+  endsAt           DateTime?
+  timezone         String    @default("America/Guayaquil")
+  province         String
+  canton           String?
+  approximatePlace String    @default("")
+  // SCHEDULED | CANCELLED | FINISHED
+  status           String    @default("SCHEDULED")
+  cancelledReason  String?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  community Community                @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  createdBy User                     @relation("CommunityEventCreator", fields: [createdById], references: [id])
+  interests CommunityEventInterest[]
+
+  @@index([communityId, startsAt])
+  @@index([status, startsAt])
+  @@map("community_events")
+}
+
+model CommunityEventInterest {
+  id        String   @id @default(cuid())
+  eventId   String
+  userId    String
+  createdAt DateTime @default(now())
+
+  event CommunityEvent @relation(fields: [eventId], references: [id], onDelete: Cascade)
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([eventId, userId])
+  @@map("community_event_interests")
+}
+
+// ─── APRENDER JUNTOS: SABERES Y RECURSOS COMUNITARIOS (FASE 4) ────────────────
+
+model CommunityKnowledge {
+  id           String    @id @default(cuid())
+  communityId  String
+  authorId     String
+  title        String
+  summary      String
+  content      String
+  source       String
+  // SABER_TRADICIONAL | PRACTICA_CULTIVO | USO_PLANTAS | GUIA_COMUNITARIA
+  category     String    @default("SABER_TRADICIONAL")
+  // TRADITIONAL_TESTIMONY | COMMUNITY_PROPOSAL | MSP_VALIDATED
+  originType   String    @default("TRADITIONAL_TESTIMONY")
+  // PENDING_REVIEW | VALIDATED | NEEDS_CHANGES | REJECTED
+  reviewStatus String    @default("PENDING_REVIEW")
+  reviewedById String?
+  reviewNote   String?
+  reviewedAt   DateTime?
+  isDeleted    Boolean   @default(false)
+  deletedAt    DateTime?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  author    User      @relation("KnowledgeAuthor", fields: [authorId], references: [id])
+
+  @@index([communityId, reviewStatus, isDeleted])
+  @@map("community_knowledge")
+}
+
+// ─── TALENTOS CERTIFICADOS DE INTEGRANTES (FASE 7) ────────────────────────────
+
+model MemberTalent {
+  id               String    @id @default(cuid())
+  userId           String
+  communityId      String
+  name             String
+  description      String    @default("")
+  // DECLARED | PENDING_REVIEW | CERTIFIED | REJECTED | REVOKED
+  status           String    @default("DECLARED")
+  evidenceFilePath String?
+  evidenceMime     String?
+  evidenceSize     Int?
+  evidenceNotes    String?
+  reviewedById     String?
+  reviewReason     String?
+  reviewedAt       DateTime?
+  expiresAt        DateTime?
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  user      User                  @relation("TalentOwner", fields: [userId], references: [id], onDelete: Cascade)
+  community Community             @relation(fields: [communityId], references: [id], onDelete: Cascade)
+  history   MemberTalentHistory[]
+
+  @@index([userId, communityId])
+  @@index([status, createdAt])
+  @@map("member_talents")
+}
+
+model MemberTalentHistory {
+  id         String   @id @default(cuid())
+  talentId   String
+  actorId    String
+  fromStatus String
+  toStatus   String
+  reason     String   @default("")
+  createdAt  DateTime @default(now())
+
+  talent MemberTalent @relation(fields: [talentId], references: [id], onDelete: Cascade)
+
+  @@index([talentId, createdAt])
+  @@map("member_talent_history")
 }

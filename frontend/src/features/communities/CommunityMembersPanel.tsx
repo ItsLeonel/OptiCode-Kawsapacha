@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react'
 import GardenIcon from '../../shared/components/GardenIcon'
 import { memberApi, type CommunityMember, type UserSession } from '../../services/api'
+import MemberProfileModal from './MemberProfileModal'
 
 interface Props {
   communityId: string | null
@@ -18,6 +19,7 @@ export default function CommunityMembersPanel({
   onMembersUpdated,
 }: Props) {
   const [members, setMembers] = useState<CommunityMember[]>([])
+  const [selectedProfileUserId, setSelectedProfileUserId] = useState<string | null>(null)
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<'RESPONSABLE' | 'PARTICIPANTE'>('PARTICIPANTE')
   const [loading, setLoading] = useState(false)
@@ -349,7 +351,25 @@ export default function CommunityMembersPanel({
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                      {!isPending && (
+                        <button
+                          type="button"
+                          onClick={() => setSelectedProfileUserId(member.userId)}
+                          style={{
+                            background: '#eef8ea',
+                            border: '1px solid #9ae6b4',
+                            color: '#1f5427',
+                            cursor: 'pointer',
+                            padding: '6px 10px',
+                            borderRadius: '6px',
+                            fontSize: '0.8rem',
+                            fontWeight: 700,
+                          }}
+                        >
+                          🌿 Perfil y talentos
+                        </button>
+                      )}
                       {isResponsable ? (
                         <select
                           value={member.roleInCommunity === 'RESPONSABLE' ? 'RESPONSABLE' : 'PARTICIPANTE'}
@@ -408,6 +428,13 @@ export default function CommunityMembersPanel({
           )}
         </section>
       </div>
+      {selectedProfileUserId && communityId && (
+        <MemberProfileModal
+          communityId={communityId}
+          userId={selectedProfileUserId}
+          onClose={() => setSelectedProfileUserId(null)}
+        />
+      )}
     </div>
   )
 }

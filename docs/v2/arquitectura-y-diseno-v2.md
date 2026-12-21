@@ -104,7 +104,7 @@ erDiagram
 | `/api/auth/register` | `POST` | Pública (+ rate limit) | Ahora exige `termsAccepted`, `privacyAccepted`, `forumRulesAccepted` (`true`); guarda fecha UTC y versión. Devuelve `400 VALIDATION_ERROR` con `error.details`. |
 | `/api/auth/login` | `POST` | Pública (+ rate limit) | Protegido contra fuerza bruta (`429 RATE_LIMITED` + `Retry-After`). |
 | `/api/health` | `GET` | Pública | Reporta `db` (`connected`/`disconnected`), `storage` (`accessible`/`unavailable`), `uptimeSeconds` y `timestamp`. |
-| `/api/gardens-map` | `GET` | Pública | Resumen sin PII de huertos registrados (`province`, `kind`, `limit ≤ 500`), coordenadas redondeadas a 3 decimales, cercas y especies. |
+| `/api/gardens-map` | `GET` | Pública | Resumen sin PII únicamente de huertos aprobados por el MSP (`reviewStatus=APPROVED`; `province`, `kind`, `limit ≤ 500`), coordenadas redondeadas a 3 decimales, cercas y especies. Los pendientes/rechazados no se publican. |
 | `/api/communities/:id` | `GET` | JWT | Ahora aplica sanitización: oculta `latitude`, `longitude` y `user.email` a no miembros. |
 | `/api/gardens/:gardenId/activities` | `POST` | JWT | Admite `type: 'plant_bath'`, `hoursWorked` (`0.25–16`), calcula y persiste `lunarPhase`, valida magic bytes y limpia disco ante error. |
 | `/api/users/me/rewards` | `GET` | JWT | Conserva campos V1 y añade `stats` (`completedActivitiesTotal`, `totalHoursWorked`, `distinctActivityTypes`, `completedByType`) y `challenges`. |

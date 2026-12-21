@@ -385,6 +385,8 @@ test('Kawsapacha V2: consentimientos, plant_bath, horas trabajadas, retos, bodeg
     const pending = await read(inbox + '?status=PENDING&search=Medicinal', mspToken)
     assert.equal(pending.status, 200)
     assert.equal(pending.json.data.gardens[0].id, garden.id)
+    // Los huertos pendientes no se publican en el mapa hasta la aprobación institucional.
+    assert.equal((await read('/api/gardens-map')).json.data.total, 0)
     const updatedAt = pending.json.data.gardens[0].updatedAt
     assert.equal((await call(review, mspToken, { action: 'REJECTED', reason: '  ' })).status, 400)
     const rejected = await call(review, mspToken, { action: 'REJECTED', reason: 'Corrige la superficie', updatedAt })

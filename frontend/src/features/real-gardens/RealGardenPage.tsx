@@ -41,9 +41,10 @@ export default function RealGardenPage({
 }) {
   const values = draft
   const setValues = onDraftChange
-  // Si el usuario NO es RESPONSABLE ni creador del huerto, mostrar el formulario en modo lectura
+  // Solo el Responsable o el creador del huerto pueden modificar el terreno (fail-closed mientras carga el rol).
   const isCreator = Boolean(user && garden?.createdById && garden.createdById === user.id)
-  const canEdit = !user || !currentCommunityRole || currentCommunityRole === 'RESPONSABLE' || isCreator
+  const isCommunityCreator = Boolean(user && (community as { creatorId?: string } | null)?.creatorId === user.id)
+  const canEdit = !user || currentCommunityRole === 'RESPONSABLE' || isCreator || isCommunityCreator || (!community && !communityName)
 
   const [editing, setEditing] = useState(!garden || draft.photo !== garden.photo || JSON.stringify(draft) !== JSON.stringify(toGardenDraft(garden)))
   const [errors, setErrors] = useState<RealGardenErrors>({})
@@ -143,7 +144,7 @@ export default function RealGardenPage({
     setEditing(false)
     setRegistrationDetailsOpen(false)
     setErrors({})
-    setNotice(garden ? (user ? 'Huerto actualizado en el servidor.' : 'Terreno actualizado.') : (user ? 'Huerto guardado exitosamente.' : 'Terreno guardado en este navegador.'))
+    setNotice(garden ? 'Huerto actualizado.' : 'Huerto guardado exitosamente.')
     requestAnimationFrame(() => summaryRef.current?.focus())
   }
 
@@ -151,8 +152,8 @@ export default function RealGardenPage({
     <section className={`real-garden-page garden-terrain-view${registrationMode ? ' rg-registration-page' : ''}`} data-view={readOnly ? 'registered' : 'form'} aria-label="Mi terreno">
       <div className="rg-content">
         {user && (
-          <span className="rg-visitor" style={{ background: 'rgba(56, 161, 105, 0.15)', color: '#2f855a', padding: '4px 10px', borderRadius: '12px', display: 'inline-block', marginBottom: '8px' }}>
-            <span aria-hidden="true">●</span> {user.name} · {user.role}
+          <span className="rg-visitor" style={{ background: 'rgba(18, 62, 34, 0.88)', border: '1px solid #dbc47c', color: '#fff6d8', padding: '5px 12px', borderRadius: '999px', display: 'inline-block', marginBottom: '10px', fontSize: '0.82rem', fontWeight: 600 }}>
+            <span aria-hidden="true" style={{ color: '#c4f225' }}>●</span> {user.name} · {user.role}
           </span>
         )}
         {!readOnly && !registrationMode && (
@@ -235,9 +236,11 @@ export default function RealGardenPage({
         <p className={notice ? 'rg-feedback' : 'rg-sr-only'} role="status" aria-live="polite" aria-atomic="true">
           {notice}
         </p>
-        <p className="rg-visit-note" id="rg-visit-note">
-          {user ? 'Datos guardados en la base de datos de tu huerto.' : 'Guardado local en este navegador · Sin sincronización multiusuario.'}
-        </p>
+        {!user && (
+          <p className="rg-visit-note" id="rg-visit-note">
+            Guardado local en este navegador · Sin sincronización multiusuario.
+          </p>
+        )}
       </div>
       {registrationMode && registrationDetailsOpen && (
         <GardenRegistrationDetails values={values} errors={errors} onChange={update} onConfirm={submit} onClose={() => setRegistrationDetailsOpen(false)} />

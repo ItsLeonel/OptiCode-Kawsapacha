@@ -33,7 +33,7 @@ export async function requireHarvestRole(
       return
     }
     if (result === 'INSUFFICIENT_ROLE') {
-      fail(res, 'FORBIDDEN', 'La cosecha de plantas está reservada para Cuidadores y Responsables del huerto.', 403)
+      fail(res, 'FORBIDDEN', 'Solo los integrantes activos (Responsable o Participante) de la comunidad pueden cosechar plantas.', 403)
       return
     }
     if (result === 'NOT_CREATOR') {

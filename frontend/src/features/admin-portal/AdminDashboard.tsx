@@ -33,8 +33,8 @@ function TechnicalHome({ data, health, setTab, onRefresh }: { data?: TechDashboa
         <div className="kap-services">
           <ServiceStatus label="Backend (API)" state={health.api} icon="server"/>
           <ServiceStatus label="Base de datos" state={health.database} icon="database"/>
-          <ServiceStatus label="Almacenamiento" state="unknown" icon="file" detail="Sin API de monitoreo"/>
-          <ServiceStatus label="Respaldos" state="unknown" icon="refresh" detail="Sin API de monitoreo"/>
+          <ServiceStatus label="Almacenamiento" state={health.storage ?? 'unknown'} icon="file" detail={health.storage === 'online' ? 'Directorio accesible' : health.storage === 'offline' ? 'No escribible' : 'Comprobando…'}/>
+          <ServiceStatus label="Respaldos" state="unknown" icon="refresh" detail="Externo (cron / volumen)"/>
         </div>
       </AdminPanel>
     </div>
@@ -288,22 +288,30 @@ export default function AdminDashboard({ kind, userName, isPreview = false, onLo
 
   const checkHealth = () => {
     if (isMsp) return
-    setHealth({ api: 'unknown', database: 'unknown' })
+    setHealth({ api: 'unknown', database: 'unknown', storage: 'unknown' })
     fetch('/api/health')
       .then(async response => {
         if (!response.ok) throw new Error('API no disponible')
-        return response.json() as Promise<{ status?: string; db?: string }>
+        return response.json() as Promise<{ status?: string; db?: string; storage?: string }>
       })
-      .then(data => setHealth({ api: data.status === 'ok' ? 'online' : 'offline', database: data.db === 'connected' ? 'online' : 'offline' }))
-      .catch(() => setHealth({ api: 'offline', database: 'unknown' }))
+      .then(data => setHealth({
+        api: data.status === 'ok' ? 'online' : 'offline',
+        database: data.db === 'connected' ? 'online' : 'offline',
+        storage: data.storage === 'accessible' ? 'online' : data.storage === 'unavailable' ? 'offline' : 'unknown',
+      }))
+      .catch(() => setHealth({ api: 'offline', database: 'unknown', storage: 'unknown' }))
   }
   useEffect(() => {
     if (isMsp) return
     const controller = new AbortController()
     fetch('/api/health', { signal: controller.signal })
-      .then(async response => { if (!response.ok) throw new Error('API no disponible'); return response.json() as Promise<{ status?: string; db?: string }> })
-      .then(data => { if (!controller.signal.aborted) setHealth({ api: data.status === 'ok' ? 'online' : 'offline', database: data.db === 'connected' ? 'online' : 'offline' }) })
-      .catch(() => { if (!controller.signal.aborted) setHealth({ api: 'offline', database: 'unknown' }) })
+      .then(async response => { if (!response.ok) throw new Error('API no disponible'); return response.json() as Promise<{ status?: string; db?: string; storage?: string }> })
+      .then(data => { if (!controller.signal.aborted) setHealth({
+        api: data.status === 'ok' ? 'online' : 'offline',
+        database: data.db === 'connected' ? 'online' : 'offline',
+        storage: data.storage === 'accessible' ? 'online' : data.storage === 'unavailable' ? 'offline' : 'unknown',
+      }) })
+      .catch(() => { if (!controller.signal.aborted) setHealth({ api: 'offline', database: 'unknown', storage: 'unknown' }) })
     return () => controller.abort()
   }, [isMsp])
   useEffect(() => { document.title = `${title} · Kawsapacha`; return () => { document.title = 'Kawsapacha · Mi Huerto Vivo' } }, [title])
@@ -322,7 +330,7 @@ export default function AdminDashboard({ kind, userName, isPreview = false, onLo
       </button>
       <NavList kind={kind} selected={activeTab} onSelect={setActiveTab} onClose={() => setMenuOpen(false)}/>
       <div className="kap-sidebar-art" aria-hidden="true"><svg viewBox="0 0 240 120"><path d="M0 116 58 44l24 28 34-52 48 54 30-25 46 67"/><path d="M37 116 86 76 101 90 114 67 145 98 167 79 206 116"/></svg><AdminIcon name="leaf" size={26}/></div>
-      <p className="kap-sidebar-caption">Proyecto educativo Kawsapacha · EPN</p>
+      <p className="kap-sidebar-caption">Panel administrativo · Kawsapacha</p>
     </aside>
     <div className="kap-workspace">
       <header className="kap-topbar">
@@ -360,7 +368,7 @@ export default function AdminDashboard({ kind, userName, isPreview = false, onLo
         </div>}
         {activeTab === 'inicio' ? isMsp ? <MspHome data={realMspData ?? mspData} setTab={setActiveTab}/> : <TechnicalHome data={realTechData ?? techData} health={health} setTab={setActiveTab} onRefresh={() => { checkHealth(); loadData(); }}/> :
           isMsp ? <MspDetail tab={activeTab} data={realMspData ?? mspData} setTab={setActiveTab} onRefresh={loadData}/> : <TechnicalDetail tab={activeTab} data={realTechData ?? techData} health={health} setTab={setActiveTab} onRefresh={() => { checkHealth(); loadData(); }}/>}
-        <footer className="kap-dashboard-footer"><span>Kawsapacha · Proyecto académico EPN · No constituye una plataforma oficial del MSP</span><span>Fase 4.5 · {isPreview ? 'Vista previa' : 'Interfaz administrativa'}</span></footer>
+        <footer className="kap-dashboard-footer"><span>Kawsapacha · Gestión y seguimiento</span><span>{isPreview ? 'Vista previa' : 'Panel administrativo'}</span></footer>
       </main>
     </div>
   </div>

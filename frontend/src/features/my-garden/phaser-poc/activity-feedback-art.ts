@@ -79,6 +79,13 @@ export function paintSecondaryFeedback(g: Phaser.GameObjects.Graphics, type: Act
     g.fillStyle(0xd0a469, .9).fillRoundedRect(-28, -18, 56, 40, 5)
     g.lineStyle(3, 0x79543a).strokeRoundedRect(-28, -18, 56, 40, 5)
     g.lineBetween(-18, -18, 18, 22).lineBetween(18, -18, -18, 22)
+  } else if (type === 'plant_bath') {
+    // Gotas suaves de baño herbal foliar (sin simular estado sanitario automático).
+    g.fillStyle(0x7fd4e6, .88)
+    for (const [dx, dy, r] of [[-16, -6, 6], [0, -14, 7], [15, -4, 6], [-7, 8, 5], [9, 10, 5]]) {
+      g.fillCircle(dx, dy, r)
+    }
+    g.lineStyle(2, 0xe8fbff, .9).strokeCircle(0, -14, 7)
   } else if (type === 'sowing_ritual' || type === 'gratitude_ritual') {
     // Un destello neutro indica que se documentó una actividad cultural.
     g.fillStyle(0xecc57b, .93).fillCircle(0, 0, 8)

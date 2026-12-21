@@ -4,6 +4,23 @@ export type RewardBadgeId = 'first-sowing' | 'care' | 'observer' | 'harvest'
 export type RewardMissionId = 'care' | 'observer' | 'lunar'
 export type RewardLevel = 'Aprendiz' | 'Oficial' | 'Maestro'
 
+export type RewardChallenge = {
+  code: string
+  title: string
+  description: string
+  icon: string
+  currentValue: number
+  targetValue: number
+  completed: boolean
+}
+
+export type RewardStats = {
+  completedActivitiesTotal: number
+  totalHoursWorked: number
+  distinctActivityTypes: number
+  completedByType: Record<string, number>
+}
+
 export type AuthoritativeRewards = {
   source: 'server'
   seeds: number
@@ -13,6 +30,8 @@ export type AuthoritativeRewards = {
   remaining: number
   badges: Array<{ id: RewardBadgeId; earned: boolean; earnedAt?: string }>
   missions: Array<{ id: RewardMissionId; current: number; target: number; completed: boolean; rewardSeeds?: number }>
+  challenges?: RewardChallenge[]
+  stats?: RewardStats
 }
 
 /** Solo para explicar el estado local de prueba. El backend decidirá umbrales definitivos. */

@@ -4,7 +4,7 @@ import type { CreateActivityInput } from './activity-input'
 import { VALID_ACTIVITY_TYPES } from '../domain/activity-types'
 
 export function createActivityRegistrationService(repository:ActivityRegistrationRepository,services:ActivityRegistrationServices) {
-const {assertGardenAccess,harvestPlant,evaluateActivityReward,syncUserMissionsAndBadges}=services
+const {assertGardenAccess,harvestPlant,evaluateActivityReward,syncUserMissionsAndBadges,calculateDayLunarInfo}=services
 return async function createGardenActivity(input: CreateActivityInput) {
   const {
     gardenId,
@@ -12,10 +12,10 @@ return async function createGardenActivity(input: CreateActivityInput) {
     type,
     performedDate,
     notes = '',
-    details = {},
     clientActivityId,
     evidenceFile,
   } = input
+  const details: Record<string, unknown> = { ...(input.details ?? {}) }
   let targetKind = input.targetKind
   let plantId = input.plantId
   let plotIndex = input.plotIndex
@@ -45,6 +45,36 @@ return async function createGardenActivity(input: CreateActivityInput) {
     throw new Error('La fecha de la actividad no puede ser posterior al día de hoy.')
   }
 
+  // 3b. Validar horas trabajadas opcionales (0.25 a 16 h)
+  const rawHours = input.hoursWorked !== undefined && input.hoursWorked !== null
+    ? input.hoursWorked
+    : details.hoursWorked
+  let hoursWorked: number | null = null
+  if (rawHours !== undefined && rawHours !== null && rawHours !== '') {
+    const parsedHours = typeof rawHours === 'number' ? rawHours : Number(rawHours)
+    if (!Number.isFinite(parsedHours) || parsedHours < 0.25 || parsedHours > 16) {
+      throw Object.assign(
+        new Error('Las horas trabajadas deben ser un número entre 0.25 y 16 horas por actividad.'),
+        { code: 'VALIDATION_ERROR' }
+      )
+    }
+    hoursWorked = Math.round(parsedHours * 100) / 100
+    details.hoursWorked = hoursWorked
+  }
+
+  // 3c. Adjuntar fase lunar orientativa (si el asesor lunar fue inyectado)
+  let lunarPhase: string | null = null
+  if (calculateDayLunarInfo) {
+    try {
+      const lunarInfo = calculateDayLunarInfo(performedDate, 'America/Guayaquil')
+      lunarPhase = lunarInfo.kichwaName
+      if (!details.lunarStage) details.lunarStage = lunarInfo.phase
+      if (!details.lunarLabel) details.lunarLabel = lunarInfo.phaseName
+    } catch {
+      lunarPhase = null
+    }
+  }
+
   // 4. Idempotencia: si ya existe una actividad con el clientActivityId, devolverla
   if (clientActivityId) {
     const existing = await repository.findClientActivity(clientActivityId)
@@ -57,7 +87,7 @@ return async function createGardenActivity(input: CreateActivityInput) {
   }
 
   // 5. Validar objetivo según tipo de actividad (Espacios sembrados vs no sembrados)
-  const isPlantCareType = ['watering', 'fertilizing', 'weeding', 'hilling', 'harvest'].includes(type)
+  const isPlantCareType = ['watering', 'fertilizing', 'weeding', 'hilling', 'plant_bath', 'harvest'].includes(type)
   let plantRecord = null
 
   if (isPlantCareType) {
@@ -146,22 +176,31 @@ return async function createGardenActivity(input: CreateActivityInput) {
   let linkedHarvestRecordId: string | null = null
 
   if (targetKind === 'plant' && plantId) {
-    // Si es riego, abonado o limpieza/mantenimiento, registrar CareLog para que se actualice la salud y alertas del huerto
-    if (type === 'watering' || type === 'fertilizing' || type === 'weeding') {
-      const actionType = type === 'watering' ? 'WATERING' : type === 'fertilizing' ? 'FERTILIZER' : 'PRUNING'
+    // Si es riego, abonado, limpieza/mantenimiento o baño de las plantas, registrar CareLog
+    if (type === 'watering' || type === 'fertilizing' || type === 'weeding' || type === 'plant_bath') {
+      const actionType =
+        type === 'watering'
+          ? 'WATERING'
+          : type === 'fertilizing'
+            ? 'FERTILIZER'
+            : type === 'weeding'
+              ? 'PRUNING'
+              : 'OTHER'
 
-      // Validar sobrecuidado antes de registrar el cuidado
-      const plantForCare = await repository.findPlantForCare(plantId as string)
-      if (plantForCare) {
-        const careValidation = await validateCareAction(plantId, actionType, {
-          lifecycleStatus: plantForCare.lifecycleStatus,
-          species: plantForCare.species,
-          careLogs: plantForCare.careLogs,
-          plantingDate: plantForCare.plantingDate,
-          lastHarvestDate: plantForCare.lastHarvestDate,
-        })
-        if (!careValidation.allowed) {
-          throw Object.assign(new Error(careValidation.warningMessage), { code: 'CARE_OVERUSE' })
+      // Validar sobrecuidado antes de registrar el cuidado (no aplica límite de sobrecuidado a plant_bath)
+      if (actionType !== 'OTHER') {
+        const plantForCare = await repository.findPlantForCare(plantId as string)
+        if (plantForCare) {
+          const careValidation = await validateCareAction(plantId, actionType, {
+            lifecycleStatus: plantForCare.lifecycleStatus,
+            species: plantForCare.species,
+            careLogs: plantForCare.careLogs,
+            plantingDate: plantForCare.plantingDate,
+            lastHarvestDate: plantForCare.lastHarvestDate,
+          })
+          if (!careValidation.allowed) {
+            throw Object.assign(new Error(careValidation.warningMessage), { code: 'CARE_OVERUSE' })
+          }
         }
       }
 
@@ -210,6 +249,8 @@ return async function createGardenActivity(input: CreateActivityInput) {
       plotIndex: targetKind === 'plot' ? plotIndex : (plantRecord ? plantRecord.plotIndex : null),
       notes: notes.slice(0, 2000),
       details: JSON.stringify(details),
+      hoursWorked,
+      lunarPhase,
       clientActivityId: clientActivityId || null,
       careLogId: linkedCareLogId,
       harvestRecordId: linkedHarvestRecordId,

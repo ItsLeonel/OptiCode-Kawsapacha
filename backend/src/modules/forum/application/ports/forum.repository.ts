@@ -60,7 +60,7 @@ export interface ForumReportRecord {
 }
 
 export interface MembershipInfo {
-  roleInCommunity: 'RESPONSABLE' | 'CUIDADOR' | 'PARTICIPANTE'
+  roleInCommunity: 'RESPONSABLE' | 'PARTICIPANTE'
 }
 
 export interface ForumRepository {

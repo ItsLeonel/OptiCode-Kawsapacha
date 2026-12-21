@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { communityFeedApi, type RankingResponse } from './community-ecosystem.api'
+import { ECUADOR_PROVINCES } from '../../shared/components/EcuadorGardensMap'
 import './community-ecosystem.css'
 
 interface Props {
@@ -35,7 +36,7 @@ export default function RankingSection({ activeCommunityId, defaultProvince = ''
 
   useEffect(() => {
     loadRanking()
-  }, [scope, mode, activeCommunityId])
+  }, [scope, mode, province, activeCommunityId])
 
   const medals = ['🥇', '🥈', '🥉']
 
@@ -48,18 +49,17 @@ export default function RankingSection({ activeCommunityId, defaultProvince = ''
             <option value="province">📍 Ranking Provincial</option>
           </select>
           {scope === 'province' && (
-            <>
-              <input
-                className="kce-input"
-                value={province}
-                onChange={e => setProvince(e.target.value)}
-                placeholder="Provincia (ej. Pichincha)"
-                aria-label="Provincia"
-              />
-              <button type="button" className="kce-btn kce-btn-secondary" onClick={loadRanking}>
-                Aplicar
-              </button>
-            </>
+            <select
+              className="kce-select"
+              value={province}
+              onChange={e => setProvince(e.target.value)}
+              aria-label="Provincia"
+            >
+              <option value="">Todas las provincias</option>
+              {ECUADOR_PROVINCES.map(p => (
+                <option key={p} value={p}>{p}</option>
+              ))}
+            </select>
           )}
           <select className="kce-select" value={mode} onChange={e => setMode(e.target.value as 'total' | 'normalized')} aria-label="Criterio de orden">
             <option value="total">Semillas totales confirmadas</option>
@@ -93,7 +93,7 @@ export default function RankingSection({ activeCommunityId, defaultProvince = ''
       ) : !data || data.items.length === 0 ? (
         <div className="kce-empty">
           <h3>Sin comunidades clasificadas todavía</h3>
-          <p>Solo aparecen las comunidades aprobadas por el MSP con actividad verificable en el servidor.</p>
+          <p>Solo aparecen las comunidades aprobadas con actividad registrada.</p>
         </div>
       ) : (
         <>

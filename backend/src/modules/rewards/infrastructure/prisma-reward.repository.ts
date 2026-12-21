@@ -21,7 +21,14 @@ export const prismaRewardRepository:RewardRepository={
     evidences:{orderBy:{createdAt:'asc'}},
    },
    orderBy:{createdAt:'desc'},
-   take:100,
+   take:200,
+  })
+ },
+ getChallengeDefinitions(){
+  return prisma.missionDefinition.findMany({
+   where:{status:'PUBLISHED'},
+   select:{code:true,title:true,description:true,targetValue:true,icon:true},
+   orderBy:{createdAt:'asc'},
   })
  },
  findAward(userId,eventType,sourceId){

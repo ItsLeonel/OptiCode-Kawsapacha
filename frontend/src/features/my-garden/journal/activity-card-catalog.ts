@@ -23,6 +23,7 @@ export const ACTIVITY_CARDS: Record<ActivityType, ActivityCard> = {
   preparation: { emoji: '🌾', short: 'Preparación', category: 'cultivo' },
   weeding: { emoji: '🌿', short: 'Deshierbe', category: 'cuidado' },
   hilling: { emoji: '⛰️', short: 'Aporque', category: 'cultivo' },
+  plant_bath: { emoji: '🫧', short: 'Baño de plantas', category: 'cuidado' },
   sowing_ritual: { emoji: '🌅', short: 'Ritual de siembra', category: 'cultivo' },
   gratitude_ritual: { emoji: '🌞', short: 'Ritual de gratitud', category: 'cosecha' },
   signage: { emoji: '🏷️', short: 'Señalética', category: 'cultivo' },

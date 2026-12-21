@@ -128,7 +128,7 @@ export default function AdminMspCommunityInbox() {
     <AdminPanel
       icon="shield"
       title="Bandejas comunitarias MSP (Foro, Saberes y Talentos)"
-      subtitle="Moderación escalada del foro, validación de saberes comunitarios y certificación verificable de talentos (C-03 / C-11)"
+      subtitle="Moderación escalada del foro, validación de saberes comunitarios y certificación de talentos"
     >
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '12px' }}>
         <button type="button" onClick={() => setSection('reports')} style={{ padding: '6px 12px', borderRadius: 8, border: '1px solid #cbd5e0', background: section === 'reports' ? '#276749' : '#fff', color: section === 'reports' ? '#fff' : '#2d3748', fontWeight: 700, cursor: 'pointer' }}>

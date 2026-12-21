@@ -15,8 +15,8 @@ export function resolveMediaUrl(url?: string | null): string {
 
 // ─── Gestión de Tokens y Sesión ──────────────────────────────────────────────
 
-const TOKEN_KEY = 'kawsapacha_token'
-const USER_KEY = 'kawsapacha_user'
+export const TOKEN_KEY = 'kawsapacha_token'
+export const USER_KEY = 'kawsapacha_user'
 
 export interface UserSession {
   id: string
@@ -50,6 +50,31 @@ export function setUser(user: UserSession): void {
 export function clearSession(): void {
   localStorage.removeItem(TOKEN_KEY)
   localStorage.removeItem(USER_KEY)
+}
+
+/**
+ * Sincroniza cambios de sesión (login, logout o cambio de cuenta) ocurridos en
+ * otras pestañas del mismo navegador que comparten localStorage.
+ */
+export function subscribeSessionChange(
+  listener: (session: { token: string | null; user: UserSession | null }) => void
+): () => void {
+  if (typeof window === 'undefined') return () => {}
+  let pendingTimer: number | null = null
+  const handleStorage = (event: StorageEvent) => {
+    if (event.key !== null && event.key !== TOKEN_KEY && event.key !== USER_KEY) return
+    if (pendingTimer !== null) window.clearTimeout(pendingTimer)
+    pendingTimer = window.setTimeout(() => {
+      pendingTimer = null
+      const token = getToken()
+      listener({ token, user: token ? getUser() : null })
+    }, 0)
+  }
+  window.addEventListener('storage', handleStorage)
+  return () => {
+    window.removeEventListener('storage', handleStorage)
+    if (pendingTimer !== null) window.clearTimeout(pendingTimer)
+  }
 }
 
 // ─── Utilidad Genérica de Fetch ──────────────────────────────────────────────

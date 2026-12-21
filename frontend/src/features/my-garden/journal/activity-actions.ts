@@ -76,6 +76,9 @@ export function createActivityActions({activityApi, user, activeGardenId, backen
         }
         formData.append('notes', draft.notes || '')
         formData.append('details', JSON.stringify(draft.details || {}))
+        if (typeof draft.details?.hoursWorked === 'number' && Number.isFinite(draft.details.hoursWorked)) {
+          formData.append('hoursWorked', String(draft.details.hoursWorked))
+        }
         formData.append('clientActivityId', draft.id)
         if (draft.photo) {
           formData.append('photo', draft.photo, `activity.${photoExtension(draft.photo)}`)

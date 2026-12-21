@@ -6,6 +6,7 @@ export type ActivityType =
   | 'watering'
   | 'fertilizing'
   | 'hilling'
+  | 'plant_bath'
   | 'replanting'
   | 'observation'
   | 'harvest'
@@ -22,6 +23,7 @@ export const BASE_POINTS: Record<ActivityType, number> = {
   preparation: 10,
   weeding: 8,
   hilling: 8,
+  plant_bath: 8,
   replanting: 10,
   observation: 12,
   sowing_ritual: 0,

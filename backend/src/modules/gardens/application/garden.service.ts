@@ -108,6 +108,57 @@ async function getGardenById(id: string) {
   return repository.getDetails(id)
 }
 
+function parseFences(raw: string | null): string[] {
+  if (!raw) return []
+  try {
+    const parsed = JSON.parse(raw) as { fences?: unknown }
+    return Array.isArray(parsed?.fences) ? parsed.fences.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Devuelve un resumen público y sin datos personales de los huertos registrados
+ * para el Mapa del Ecuador. Las coordenadas se redondean (~110 m) para proteger la privacidad.
+ */
+async function listGardensForMap(filters: { province?: string; kind?: string; limit?: number } = {}) {
+  const rows = repository.listForPublicMap ? await repository.listForPublicMap(filters) : []
+  const provinceTotals: Record<string, number> = {}
+  const items = rows.map(row => {
+    const prov = row.province || 'Sin provincia'
+    provinceTotals[prov] = (provinceTotals[prov] ?? 0) + 1
+    const hasCoordinates =
+      typeof row.latitude === 'number' &&
+      typeof row.longitude === 'number' &&
+      Number.isFinite(row.latitude) &&
+      Number.isFinite(row.longitude) &&
+      row.latitude >= -5.5 &&
+      row.latitude <= 1.9 &&
+      row.longitude >= -92.6 &&
+      row.longitude <= -74.6
+    const speciesNames = [...new Set(row.plants.map(p => p.species?.name).filter((n): n is string => Boolean(n)))].slice(0, 4)
+    return {
+      id: row.id,
+      name: row.name,
+      kind: row.kind,
+      areaM2: row.areaM2,
+      province: prov,
+      provinceCode: row.provinceCode,
+      canton: row.canton,
+      hasCoordinates,
+      latitude: hasCoordinates ? Math.round((row.latitude as number) * 1000) / 1000 : null,
+      longitude: hasCoordinates ? Math.round((row.longitude as number) * 1000) / 1000 : null,
+      fences: parseFences(row.characteristics),
+      communityName: row.community?.name ?? 'Huerto comunitario',
+      communityStatus: row.community?.status ?? null,
+      plantsCount: row.plants.length,
+      speciesNames,
+    }
+  })
+  return { total: items.length, provinceTotals, gardens: items }
+}
+
 async function updateGarden(id: string, userId: string, data: Partial<Omit<CreateGardenInput, 'createdById'>>) {
   const garden = await repository.findById(id)
   if (!garden) throw new Error('Huerto no encontrado')
@@ -119,5 +170,5 @@ async function updateGarden(id: string, userId: string, data: Partial<Omit<Creat
     repository.update(id, { ...fields, photoUrl }))
 }
 
-return { createGarden, listGardens, getGardenById, updateGarden }
+return { createGarden, listGardens, getGardenById, updateGarden, listGardensForMap }
 }

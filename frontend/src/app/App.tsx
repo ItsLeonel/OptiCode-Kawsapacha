@@ -26,6 +26,7 @@ import {
   invitationApi,
   notificationApi,
   getUser,
+  subscribeSessionChange,
   type UserSession,
   type CommunityInvitationItem,
   rewardsApi,
@@ -66,6 +67,10 @@ export default function App({
 } = {}) {
   const [user, setUser] = useState<UserSession | null>(() => getUser())
   const [authenticated, setAuthenticated] = useState<boolean>(() => Boolean(getUser()))
+  const userRef = useRef<UserSession | null>(user)
+  useEffect(() => {
+    userRef.current = user
+  }, [user])
 
   // Bitácora local IndexedDB (modo visitante)
   const journal = useGardenJournal(!user)
@@ -248,6 +253,7 @@ export default function App({
   })
 
   async function selectActiveCommunity(comm: Community) {
+    setCurrentCommunityRole(null)
     setBackendCommunity(comm)
     const cId = (comm as any).id
     if (cId) {
@@ -381,8 +387,7 @@ export default function App({
     }
   }
 
-  function handleLogout() {
-    authApi.logout()
+  function resetSessionState() {
     setUser(null)
     setAuthenticated(false)
     setBackendCommunity(null)
@@ -390,14 +395,54 @@ export default function App({
     setCurrentCommunityRole(null)
     setBackendGarden(null)
     setActiveGardenId(null)
+    setRealGardenDraft(toGardenDraft(null))
+    previousTerrain.current = null
+    initializedDraft.current = false
     setBackendPlants([])
     setBackendActivities([])
+    setServerRewards(null)
     setPendingInvitations([])
     setUnreadNotificationsCount(0)
     setUserCommunities([])
     setNotificationsOpen(false)
+    setSelectedPlot(null)
+    setPendingRegistration(null)
+  }
+
+  function handleLogout() {
+    authApi.logout()
+    resetSessionState()
     goto('Bienvenida')
   }
+
+  // Evita desincronización entre la identidad en pantalla y el JWT en localStorage
+  // cuando otra pestaña normal cierra sesión o inicia sesión con otra cuenta.
+  useEffect(() => {
+    return subscribeSessionChange(({ token, user: nextUser }) => {
+      const prevUser = userRef.current
+      if (!token || !nextUser) {
+        if (!prevUser) return
+        resetSessionState()
+        goto('Bienvenida')
+        setNotice('Tu sesión se cerró en otra pestaña.')
+        return
+      }
+      if (prevUser?.id === nextUser.id && prevUser?.role === nextUser.role) return
+      resetSessionState()
+      setUser(nextUser)
+      setAuthenticated(true)
+      if (nextUser.role === 'ADMIN_MSP') {
+        window.location.hash = '#admin-msp'
+        return
+      }
+      if (nextUser.role === 'ADMIN_TECNICO') {
+        window.location.hash = '#admin-tecnico'
+        return
+      }
+      goto('Inicio')
+      setNotice(`La sesión cambió en otra pestaña a ${nextUser.name}. Los datos se sincronizaron.`)
+    })
+  }, [])
 
   const { saveCommunity, saveGarden } = createGardenSetupActions({
     user, activeCommunityId, communityRecord, activeGardenId, backendGarden, communityEntry, journal, setActiveCommunityId, setActiveGardenId, setBackendCommunity, setBackendGarden, setRealGardenDraft, setUserCommunities, setNotice, loadGardenForCommunity, handleMembersUpdated, goto
@@ -592,18 +637,11 @@ export default function App({
             </span>
           </header>
           <div className="page">
-            {screen !== 'Plantas medicinales' && screen !== 'Mis plantas' && (user ? (
-              <div
-                className="prototype-alert"
-                style={{ background: 'rgba(56, 161, 105, 0.15)', borderColor: '#38a169', color: '#2f855a' }}
-              >
-                <strong>Sesión activa ({user.name}):</strong> Tus datos, comunidades, huertos y fotografías se guardan y persisten en el servidor de Kawsapacha.
-              </div>
-            ) : (
+            {screen !== 'Plantas medicinales' && screen !== 'Mis plantas' && !user && (
               <div className="prototype-alert">
                 Guardado en este navegador · No sincronizado con otras personas ni con una cuenta.
               </div>
-            ))}
+            )}
             {screen !== 'Plantas medicinales' && <div className="heading">
               <div>
                 <span className="eyebrow">
@@ -701,11 +739,14 @@ export default function App({
       {registration && (() => {
         const currentProvince = realGarden?.location?.province ?? communityRecord?.province
         const currentRegion = currentProvince ? regionForProvince(currentProvince) : null
-        const cultivableSpecies = speciesCatalog.filter(p => p.registerStatus !== 'INFORMATIVA')
-        const regionalFiltered = currentRegion
-          ? cultivableSpecies.filter(p => !p.regions || p.regions.length === 0 || p.regions.includes(currentRegion))
-          : cultivableSpecies
-        const finalSpeciesOptions = (regionalFiltered.length > 0 ? regionalFiltered : cultivableSpecies).map(plant => ({
+        // Mostrar todas las especies del catálogo (priorizando las de la región del huerto).
+        const orderedSpecies = [...speciesCatalog].sort((a, b) => {
+          const aMatch = currentRegion && (!a.regions || a.regions.length === 0 || a.regions.includes(currentRegion)) ? 0 : 1
+          const bMatch = currentRegion && (!b.regions || b.regions.length === 0 || b.regions.includes(currentRegion)) ? 0 : 1
+          if (aMatch !== bMatch) return aMatch - bMatch
+          return a.name.localeCompare(b.name, 'es')
+        })
+        const finalSpeciesOptions = orderedSpecies.map(plant => ({
           id: plant.id,
           name: plant.name,
           latin: plant.latinName,

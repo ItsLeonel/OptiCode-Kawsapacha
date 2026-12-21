@@ -30,6 +30,31 @@ export const prismaGardenRepository:GardenRepository={
    },
   })
  },
+ listForPublicMap(filters){
+  const limit=Math.min(500,Math.max(1,filters.limit??200))
+  return prisma.realGarden.findMany({
+   where:{
+    ...(filters.province?{province:filters.province}:{}),
+    ...(filters.kind?{kind:filters.kind}:{}),
+    OR:[
+     {communityId:null},
+     {community:{status:{notIn:['REJECTED','SUSPENDED']}}},
+    ],
+   },
+   select:{
+    id:true,name:true,kind:true,areaM2:true,province:true,provinceCode:true,
+    canton:true,latitude:true,longitude:true,characteristics:true,
+    community:{select:{name:true,status:true}},
+    plants:{
+     where:{archivedAt:null,lifecycleStatus:{not:'REMOVED'}},
+     select:{species:{select:{name:true}}},
+     take:12,
+    },
+   },
+   orderBy:{updatedAt:'desc'},
+   take:limit,
+  })
+ },
 }
 export const gardenPhotoStorage:GardenPhotoStorage={
  withPhoto(file,remove,previous,save){

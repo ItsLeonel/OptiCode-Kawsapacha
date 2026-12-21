@@ -5,7 +5,7 @@
 export type LunarPhaseCode = 'dark' | 'waxing' | 'full' | 'waning'
 
 export interface LunarRecommendation {
-  activityType: 'preparation' | 'weeding' | 'sowing' | 'watering' | 'fertilizing' | 'hilling' | 'replanting' | 'observation' | 'harvest'
+  activityType: 'preparation' | 'weeding' | 'sowing' | 'watering' | 'fertilizing' | 'hilling' | 'plant_bath' | 'replanting' | 'observation' | 'harvest'
   title: string
   description: string
   source: string
@@ -124,6 +124,13 @@ export function getRecommendationsForPhase(phase: LunarPhaseCode): LunarRecommen
       ]
     case 'waning':
       return [
+        {
+          activityType: 'plant_bath',
+          title: 'Baño herbal y limpieza foliar de las plantas',
+          description: 'Aplicación preventiva de infusiones o preparados naturales sobre hojas y tallos según saberes ancestrales.',
+          source: 'MSP, 2017, Anexo 4 (p. 48-49)',
+          advisory: true,
+        },
         {
           activityType: 'harvest',
           title: 'Cosecha de raíces, tubérculos y semillas',

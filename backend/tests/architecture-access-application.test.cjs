@@ -44,13 +44,14 @@ test('roles de cosecha protegen huertos personales y comunitarios',async()=>{
  assert.equal(await s('plant','visitor'),'NOT_CREATOR')
  garden={communityId:'community',createdById:'owner'}
  assert.equal(await s('plant','owner'),'NOT_MEMBER')
- role='PARTICIPANTE'; assert.equal(await s('plant','member'),'INSUFFICIENT_ROLE')
- role='CUIDADOR'; assert.equal(await s('plant','member'),'ALLOWED')
+ role='INVITADO'; assert.equal(await s('plant','member'),'INSUFFICIENT_ROLE')
+ role='PARTICIPANTE'; assert.equal(await s('plant','member'),'ALLOWED')
+ role='RESPONSABLE'; assert.equal(await s('plant','member'),'ALLOWED')
 })
 
 test('búsqueda de usuarios prioriza membresía antes que invitaciones pendientes',async()=>{
  let membership=null
- let invite={role:'CUIDADOR'}
+ let invite={role:'PARTICIPANTE'}
  let emails=[]
  const lookup=createUserLookupService({
   async findUserByEmail(raw,clean){emails=[raw,clean];return {id:'u',name:'Rosa',email:clean}},
@@ -60,7 +61,7 @@ test('búsqueda de usuarios prioriza membresía antes que invitaciones pendiente
  const invited=await lookup('Rosa@Example.com','community')
  assert.deepEqual(emails,['Rosa@Example.com','rosa@example.com'])
  assert.equal(invited.isPending,true)
- assert.equal(invited.roleInCommunity,'CUIDADOR')
+ assert.equal(invited.roleInCommunity,'PARTICIPANTE')
  membership={roleInCommunity:'RESPONSABLE',status:'ACCEPTED'}
  const accepted=await lookup('Rosa@Example.com','community')
  assert.equal(accepted.isMember,true)

@@ -727,14 +727,14 @@ export function MspDetail({ tab, data, setTab, onRefresh }: { tab: AdminNavKey; 
     })()}
 
     {tab === 'reportes' && <>
-      <AdminPanel icon="chart" title="Indicadores y reportes" subtitle="Datos agregados de comunidades, actividades, eventos y recursos registrados en SQLite">
+      <AdminPanel icon="chart" title="Indicadores y reportes" subtitle="Resumen de comunidades, actividades, eventos y recursos">
         <div className="kap-metrics" style={{ marginTop: '0.5rem' }}>
           <AdminMetric icon="users" label="Total comunidades" value={data?.communitiesTotal}/>
           <AdminMetric icon="shield" label="Comunidades aprobadas" value={data?.communitiesApproved} tone="green"/>
           <AdminMetric icon="alert" label="Pendientes de revisión" value={data?.moderationPending} tone="red"/>
           <AdminMetric icon="image" label="Actividades registradas" value={data?.activities?.length} tone="brown"/>
         </div>
-        <p className="kap-table-note">Indicadores académicos de Kawsapacha. No son estadísticas oficiales del Ministerio de Salud Pública.</p>
+        <p className="kap-table-note">Resumen interno de comunidades y actividades en Kawsapacha.</p>
       </AdminPanel>
       <div className="kap-detail-layout">
         {reportGroups.map(group => <AdminPanel key={group.title} title={group.title} icon={group.icon}>

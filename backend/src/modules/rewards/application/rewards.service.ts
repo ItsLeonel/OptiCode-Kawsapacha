@@ -23,6 +23,7 @@ const ACTIVITY_LABELS_ES: Record<string, string> = {
   watering: 'Riego',
   fertilizing: 'Abonado orgánico',
   hilling: 'Aporque',
+  plant_bath: 'Baño de las plantas',
   observation: 'Observación botánica',
   harvest: 'Cosecha',
   sowing_ritual: 'Ritual de siembra',
@@ -31,17 +32,57 @@ const ACTIVITY_LABELS_ES: Record<string, string> = {
   postharvest: 'Poscosecha y conservación',
 }
 
+const DEFAULT_CHALLENGES = [
+  { code: 'challenge-bath', title: 'Sanidad herbal ancestral', description: 'Registra 2 baños de las plantas válidos con evidencia o notas.', targetValue: 2, icon: '🫧' },
+  { code: 'challenge-postharvest', title: 'Cosecha y conservación sabia', description: 'Documenta 3 etapas de poscosecha (limpieza, secado o empaquetado).', targetValue: 3, icon: '📦' },
+  { code: 'challenge-hours', title: 'Minga de dedicación', description: 'Acumula 5 horas trabajadas documentadas en tu huerto.', targetValue: 5, icon: '⏱️' },
+  { code: 'challenge-integral', title: 'Ciclo agrícola integral', description: 'Completa al menos 5 tipos distintos de actividades válidas.', targetValue: 5, icon: '🌾' },
+] as const
+
 /**
  * Calcula el balance, historial de moderación y nivel de un usuario a partir del ledger y actividades.
  */
 export function createRewardService(repository: RewardRepository) {
   async function getUserRewardsSummary(userId: string) {
-  const [ledgerEntries, badges, missions, userActivities] = await Promise.all([
+  const [ledgerEntries, badges, missions, userActivities, definitions] = await Promise.all([
     repository.getLedger(userId),
     repository.getBadges(userId),
     repository.getMissions(userId),
     repository.getActivities(userId),
+    repository.getChallengeDefinitions ? repository.getChallengeDefinitions() : Promise.resolve([]),
   ])
+
+  const validActivities = userActivities.filter(act => !act.voidedAt && act.reviewStatus !== 'REJECTED')
+  const completedByType: Record<string, number> = {}
+  let totalHoursWorked = 0
+  for (const act of validActivities) {
+    completedByType[act.type] = (completedByType[act.type] ?? 0) + 1
+    if (typeof act.hoursWorked === 'number' && Number.isFinite(act.hoursWorked) && act.hoursWorked > 0) {
+      totalHoursWorked += act.hoursWorked
+    }
+  }
+  totalHoursWorked = Math.round(totalHoursWorked * 100) / 100
+  const distinctTypesCount = Object.keys(completedByType).length
+
+  const challengeCatalog = definitions.filter(d => d.code.startsWith('challenge-'))
+  const activeChallengeDefs = challengeCatalog.length > 0 ? challengeCatalog : DEFAULT_CHALLENGES
+  const challenges = activeChallengeDefs.map(def => {
+    let rawCurrent = 0
+    if (def.code === 'challenge-bath') rawCurrent = completedByType['plant_bath'] ?? 0
+    else if (def.code === 'challenge-postharvest') rawCurrent = completedByType['postharvest'] ?? 0
+    else if (def.code === 'challenge-hours') rawCurrent = totalHoursWorked
+    else if (def.code === 'challenge-integral') rawCurrent = distinctTypesCount
+    const currentValue = Math.min(def.targetValue, Math.round(rawCurrent * 100) / 100)
+    return {
+      code: def.code,
+      title: def.title,
+      description: def.description,
+      icon: def.icon,
+      currentValue,
+      targetValue: def.targetValue,
+      completed: rawCurrent >= def.targetValue,
+    }
+  })
 
   const totalPoints = Math.max(0, ledgerEntries.reduce((sum, entry) => sum + entry.pointsDelta, 0))
 
@@ -142,6 +183,13 @@ export function createRewardService(repository: RewardRepository) {
       completedAt: m.completedAt,
       rewardPoints: 20,
     })),
+    challenges,
+    stats: {
+      completedActivitiesTotal: validActivities.length,
+      totalHoursWorked,
+      distinctActivityTypes: distinctTypesCount,
+      completedByType,
+    },
     review: {
       source: 'server' as const,
       updatedAt: new Date().toISOString(),

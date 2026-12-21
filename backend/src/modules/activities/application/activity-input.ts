@@ -10,6 +10,7 @@ export interface CreateActivityInput {
   plotIndex?: number | null
   notes?: string
   details?: Record<string, unknown>
+  hoursWorked?: number | null
   clientActivityId?: string | null
   evidenceFile?: {
     filename: string

@@ -3,7 +3,11 @@
 export type AdminPanelKind = 'msp' | 'tecnico'
 export type AdminNavKey = 'inicio' | 'comunidades' | 'eventos' | 'recursos' | 'moderacion' | 'reportes' | 'usuarios' | 'configuracion' | 'auditoria'
 
-export type SystemHealth = { api: 'online' | 'offline' | 'unknown'; database: 'online' | 'offline' | 'unknown' }
+export type SystemHealth = {
+  api: 'online' | 'offline' | 'unknown'
+  database: 'online' | 'offline' | 'unknown'
+  storage?: 'online' | 'offline' | 'unknown'
+}
 export type CommunityReviewDecision = 'APPROVED' | 'NEEDS_CHANGES' | 'REJECTED'
 /** Solo puede ejecutarse tras la autorización ADMIN_MSP en el backend. */
 export type CommunityReviewHandler = (communityId: string, decision: { state: CommunityReviewDecision; reason: string }) => Promise<void>

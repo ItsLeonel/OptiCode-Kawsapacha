@@ -49,6 +49,7 @@ const OTHER_FILTERS: { key: ActivityFilter; title: string }[] = [
   { key: 'preparation', title: 'Preparación del terreno' },
   { key: 'weeding', title: 'Limpieza y deshierbe' },
   { key: 'hilling', title: 'Aporque' },
+  { key: 'plant_bath', title: 'Baño de las plantas' },
   { key: 'sowing_ritual', title: 'Ritual de siembra' },
   { key: 'gratitude_ritual', title: 'Ritual de gratitud' },
   { key: 'signage', title: 'Señalética medicinal' },
@@ -61,7 +62,7 @@ function activityIcon(type: ActivityFilter): BitacoraIconName {
   const icons: Record<string, BitacoraIconName> = {
     watering: 'water', sowing: 'sowing', fertilizing: 'fertilizing', observation: 'observation',
     harvest: 'harvest', preparation: 'preparation', weeding: 'weeding', hilling: 'hilling',
-    postharvest: 'harvest', sowing_ritual: 'sowing',
+    plant_bath: 'water', postharvest: 'harvest', sowing_ritual: 'sowing',
     gratitude_ritual: 'harvest', signage: 'leaf', pruning: 'weeding', pest_control: 'leaf', other: 'leaf',
   }
   return icons[type] ?? 'leaf'
@@ -344,7 +345,7 @@ export default function GardenHistory({ plants, onRegister, onSelect, activities
                   )}
                 </div>
               </div>
-              <div className="bv-entry-meta"><span><BitacoraIcon name="leaf" size={15}/>{item.targetName}</span><span><BitacoraIcon name="pin" size={15}/>{item.plot === undefined ? 'Todo el huerto' : `Espacio ${item.plot + 1}`}</span><span><BitacoraIcon name="calendar" size={15}/>{displayDate(item.date)}</span></div>
+              <div className="bv-entry-meta"><span><BitacoraIcon name="leaf" size={15}/>{item.targetName}</span><span><BitacoraIcon name="pin" size={15}/>{item.plot === undefined ? 'Todo el huerto' : `Espacio ${item.plot + 1}`}</span><span><BitacoraIcon name="calendar" size={15}/>{displayDate(item.date)}</span>{typeof (item.details.hoursWorked ?? (item as { hoursWorked?: number | null }).hoursWorked) === 'number' && <span>⏱ {item.details.hoursWorked ?? (item as { hoursWorked?: number | null }).hoursWorked} h</span>}{item.details.lunarLabel && <span>🌙 {item.details.lunarLabel}</span>}</div>
               <p className="bv-entry-excerpt">{item.notes || 'Actividad documentada sin observaciones adicionales.'}</p>
               {item.voidedAt && <span className="bv-entry-status">Anulada · historial conservado</span>}
               <button type="button" className="bv-card-action" onClick={() => setSelectedKey(item.key)}>Ver detalle <BitacoraIcon name="right" size={17}/></button>

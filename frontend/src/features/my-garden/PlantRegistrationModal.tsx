@@ -264,7 +264,6 @@ export default function PlantRegistrationModal({ plants, initialPlot, initialSpe
             </div>
           )}
           <div className="plant-registration-actions"><button type="button" className="plant-registration-cancel" disabled={busy} onClick={onClose}>Cancelar</button><button className="plant-registration-submit" type="submit" disabled={busy || !ready || !available.length || !photo || reading || cameraActive || analysis.status === 'analyzing'}><GardenIcon name="seed"/>{busy ? 'Guardando…' : 'Añadir a mi huerto'}</button></div>
-          <small className="plant-registration-temporary">{growthStageEnabled ? 'Se guardan la ficha, la etapa y la fotografía en el servidor o en este navegador.' : 'Se guardan la ficha y la fotografía.'}</small>
         </section>
       </div>
     </form>

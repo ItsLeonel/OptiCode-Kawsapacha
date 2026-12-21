@@ -9,6 +9,9 @@ export const prismaResourceRepository = {
       orderBy: { createdAt: 'asc' },
     })
   },
+  findById(resourceId: string) {
+    return prisma.communityResource.findUnique({ where: { id: resourceId } })
+  },
   create(communityId: string, data: ResourceInput) {
     return prisma.communityResource.create({ data: { communityId, ...data } })
   },

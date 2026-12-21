@@ -209,7 +209,7 @@ export default function CommunityBuilderStep({ values, errors, editor, editingMe
                     variant="secondary"
                     disabled={lookingUp || !member.email?.trim()}
                     onClick={() => handleLookup(member)}
-                    title="Consultar si el correo está registrado en la base de datos"
+                    title="Consultar si el correo tiene una cuenta registrada"
                   >
                     {lookingUp ? 'Buscando…' : '🔍 Consultar'}
                   </GameButton>
@@ -286,7 +286,7 @@ export default function CommunityBuilderStep({ values, errors, editor, editingMe
                   <option value="PARTICIPANTE">Participante 🌱 (Sembrar, cuidar y cosechar)</option>
                   <option value="RESPONSABLE">Responsable 👑 (Administración total)</option>
                 </select>
-                <small>Permisos asignados en la base de datos de la comunidad.</small>
+                <small>Permisos del integrante dentro de la comunidad.</small>
               </label>
 
               <label className="cw-wide">

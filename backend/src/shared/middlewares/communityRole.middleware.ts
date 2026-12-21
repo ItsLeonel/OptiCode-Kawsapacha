@@ -6,7 +6,7 @@ import { fail } from '../utils/response'
 import { checkCommunityRole } from '../../modules/communities/community.module'
 import type { AuthRequest } from '../types/index'
 
-type CommunityRole = 'RESPONSABLE' | 'CUIDADOR' | 'PARTICIPANTE'
+type CommunityRole = 'RESPONSABLE' | 'PARTICIPANTE'
 
 /**
  * Genera un middleware que valida que el usuario autenticado tenga alguno

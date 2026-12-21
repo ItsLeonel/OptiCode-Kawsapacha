@@ -8,6 +8,12 @@ export interface AuthUserRecord {
   passwordHash: string
   role: string
   isActive: boolean
+  termsAcceptedAt?: Date | null
+  termsVersion?: string | null
+  privacyAcceptedAt?: Date | null
+  privacyVersion?: string | null
+  forumRulesAcceptedAt?: Date | null
+  forumRulesVersion?: string | null
 }
 
 export interface AuthUserRepository {
@@ -18,6 +24,12 @@ export interface AuthUserRepository {
     passwordHash: string
     role: 'USUARIO'
     isActive: true
+    termsAcceptedAt?: Date | null
+    termsVersion?: string | null
+    privacyAcceptedAt?: Date | null
+    privacyVersion?: string | null
+    forumRulesAcceptedAt?: Date | null
+    forumRulesVersion?: string | null
   }): Promise<AuthUserRecord>
   findById(id: string): Promise<AuthUserRecord | null>
 }

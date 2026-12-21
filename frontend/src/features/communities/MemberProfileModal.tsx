@@ -189,7 +189,7 @@ export default function MemberProfileModal({ communityId, userId, onClose }: Pro
                       checked={requestCert}
                       onChange={e => setRequestCert(e.target.checked)}
                     />
-                    Enviar a revisión de <strong>ADMIN_MSP</strong> para certificación verificable (C-03)
+                    Enviar a revisión para certificación de talento
                   </label>
                   {requestCert && (
                     <div className="kce-form-row">

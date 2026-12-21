@@ -11,7 +11,7 @@ export function createHarvestRoleService(repository: HarvestAccessRepository) {
     if (garden.communityId) {
       const role = await repository.findAcceptedHarvestRole(garden.communityId, userId)
       if (!role) return 'NOT_MEMBER'
-      return role === 'RESPONSABLE' || role === 'CUIDADOR' ? 'ALLOWED' : 'INSUFFICIENT_ROLE'
+      return role === 'RESPONSABLE' || role === 'PARTICIPANTE' ? 'ALLOWED' : 'INSUFFICIENT_ROLE'
     }
     return garden.createdById === userId ? 'ALLOWED' : 'NOT_CREATOR'
   }

@@ -6,6 +6,7 @@ export const VALID_ACTIVITY_TYPES = [
   'watering',
   'fertilizing',
   'hilling',
+  'plant_bath',
   'observation',
   'harvest',
   'sowing_ritual',

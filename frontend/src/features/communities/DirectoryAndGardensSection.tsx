@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import EcuadorGardensMap from '../../shared/components/EcuadorGardensMap'
 import {
   communityFeedApi,
   type DirectoryCommunity,
@@ -7,6 +8,7 @@ import {
 import './community-ecosystem.css'
 
 export function DirectorySection({ onJoinOpen }: { onJoinOpen?: () => void }) {
+  const [view, setView] = useState<'list' | 'map'>('list')
   const [items, setItems] = useState<DirectoryCommunity[]>([])
   const [q, setQ] = useState('')
   const [province, setProvince] = useState('')
@@ -33,24 +35,12 @@ export function DirectorySection({ onJoinOpen }: { onJoinOpen?: () => void }) {
   return (
     <div className="kce-shell">
       <div className="kce-toolbar">
-        <div className="kce-filters">
-          <input
-            className="kce-input"
-            type="search"
-            value={q}
-            onChange={e => setQ(e.target.value)}
-            placeholder="Buscar comunidad por nombre o sector..."
-            aria-label="Buscar comunidad"
-          />
-          <input
-            className="kce-input"
-            value={province}
-            onChange={e => setProvince(e.target.value)}
-            placeholder="Filtrar provincia (ej. Pichincha)"
-            aria-label="Filtrar provincia"
-          />
-          <button type="button" className="kce-btn kce-btn-secondary" onClick={load}>
-            Filtrar
+        <div role="group" aria-label="Vista del directorio" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+          <button type="button" aria-pressed={view === 'list'} className={`kce-btn ${view === 'list' ? 'kce-btn-primary' : 'kce-btn-secondary'}`} onClick={() => setView('list')}>
+            📋 Directorio de comunidades
+          </button>
+          <button type="button" aria-pressed={view === 'map'} className={`kce-btn ${view === 'map' ? 'kce-btn-primary' : 'kce-btn-secondary'}`} onClick={() => setView('map')}>
+            🗺️ Mapa de huertos (Ecuador)
           </button>
         </div>
         {onJoinOpen && (
@@ -59,6 +49,33 @@ export function DirectorySection({ onJoinOpen }: { onJoinOpen?: () => void }) {
           </button>
         )}
       </div>
+
+      {view === 'map' ? (
+        <EcuadorGardensMap />
+      ) : (
+        <>
+          <div className="kce-toolbar">
+            <div className="kce-filters">
+              <input
+                className="kce-input"
+                type="search"
+                value={q}
+                onChange={e => setQ(e.target.value)}
+                placeholder="Buscar comunidad por nombre o sector..."
+                aria-label="Buscar comunidad"
+              />
+              <input
+                className="kce-input"
+                value={province}
+                onChange={e => setProvince(e.target.value)}
+                placeholder="Filtrar provincia (ej. Pichincha)"
+                aria-label="Filtrar provincia"
+              />
+              <button type="button" className="kce-btn kce-btn-secondary" onClick={load}>
+                Filtrar
+              </button>
+            </div>
+          </div>
 
       {error && <div className="kce-banner kce-banner-error">{error}</div>}
       {loading ? (
@@ -88,6 +105,8 @@ export function DirectorySection({ onJoinOpen }: { onJoinOpen?: () => void }) {
             </article>
           ))}
         </div>
+      )}
+        </>
       )}
     </div>
   )

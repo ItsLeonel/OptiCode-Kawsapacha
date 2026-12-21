@@ -10,7 +10,7 @@ import { validatePhoto } from '../photo-validation'
 
 import { request, setToken, setUser, clearSession } from './transport'
 import type { UserSession } from './transport'
-export { resolveMediaUrl, getToken, setToken, getUser, setUser, clearSession } from './transport'
+export { resolveMediaUrl, getToken, setToken, getUser, setUser, clearSession, subscribeSessionChange } from './transport'
 export type { UserSession } from './transport'
 
 // ─── Módulo de Autenticación ─────────────────────────────────────────────────
@@ -21,7 +21,14 @@ export interface AuthResponse {
 }
 
 export const authApi = {
-  async register(submission: { name: string; email: string; password: string }): Promise<AuthResponse> {
+  async register(submission: {
+    name: string
+    email: string
+    password: string
+    termsAccepted?: boolean
+    privacyAccepted?: boolean
+    forumRulesAccepted?: boolean
+  }): Promise<AuthResponse> {
     const data = await request<AuthResponse>('/api/auth/register', {
       method: 'POST',
       body: JSON.stringify(submission),
@@ -55,6 +62,9 @@ export const authApi = {
         name: submission.name,
         email: submission.email,
         password: submission.password,
+        termsAccepted: submission.termsAccepted,
+        privacyAccepted: submission.privacyAccepted,
+        forumRulesAccepted: submission.forumRulesAccepted,
       })
       return { message: `¡Bienvenido/a a Kawsapacha, ${data.user.name}! Tu cuenta ha sido creada.`, user: data.user }
     } else {
@@ -358,6 +368,35 @@ export const gardenApi = {
   async getById(id: string): Promise<RealGarden & { id: string }> {
     const data = await request<{ garden: RawBackendGarden }>(`/api/gardens/${id}`)
     return normalizeGarden(data.garden)
+  },
+
+  async listForMap(filters?: { province?: string; kind?: string; limit?: number }): Promise<{
+    total: number
+    provinceTotals: Record<string, number>
+    gardens: Array<{
+      id: string
+      name: string
+      kind: string
+      areaM2: number
+      province: string
+      provinceCode: string
+      canton: string
+      hasCoordinates: boolean
+      latitude: number | null
+      longitude: number | null
+      fences: string[]
+      communityName: string
+      communityStatus: string | null
+      plantsCount: number
+      speciesNames: string[]
+    }>
+  }> {
+    const params = new URLSearchParams()
+    if (filters?.province) params.set('province', filters.province)
+    if (filters?.kind) params.set('kind', filters.kind)
+    if (filters?.limit) params.set('limit', String(filters.limit))
+    const qs = params.size ? `?${params.toString()}` : ''
+    return request(`/api/gardens-map${qs}`)
   },
 }
 
@@ -819,6 +858,21 @@ export interface RewardsSummary {
     completedAt?: string | null
     rewardPoints?: number
   }>
+  challenges?: Array<{
+    code: string
+    title: string
+    description: string
+    icon: string
+    currentValue: number
+    targetValue: number
+    completed: boolean
+  }>
+  stats?: {
+    completedActivitiesTotal: number
+    totalHoursWorked: number
+    distinctActivityTypes: number
+    completedByType: Record<string, number>
+  }
   review?: {
     source: 'server'
     updatedAt: string

@@ -12,6 +12,7 @@ import { PHOTO_ACCEPT } from '../../../shared/photo-validation'
 import AgriculturalCycleFields from './AgriculturalCycleFields'
 import { nextPostharvestStep } from './postharvest-cycle'
 import { ACTIVITY_CARDS, FEATURED, CATEGORIES, type Category } from './activity-card-catalog'
+import { estimateLunarDay, LUNAR_STAGES } from '../lunar/lunar-model'
 import {
   ACTIVITY_TYPES,
   validateActivity,
@@ -112,7 +113,7 @@ export default function ActivityModal({
     effectivePlant && (type === 'sowing' || type === 'preparation')
   )
 
-  const needsPlant = ['sowing', 'hilling', 'observation', 'harvest', 'signage'].includes(type)
+  const needsPlant = ['sowing', 'hilling', 'plant_bath', 'observation', 'harvest', 'signage'].includes(type)
   const types =
     category === 'all'
       ? FEATURED.includes(type)
@@ -242,9 +243,16 @@ export default function ActivityModal({
       setError(`⚠️ El Espacio ${(effectivePlant?.plot ?? 0) + 1} ya está ocupado por «${effectivePlant?.name ?? 'una planta'}». Elige un espacio disponible para realizar esta acción.`)
       return
     }
-    const observedDetails = type === 'observation' && analysis.status === 'ready' && analysis.profile
-      ? { ...details, visualProfile: analysis.profile }
-      : details
+    const lunarDay = /^\d{4}-\d{2}-\d{2}$/.test(date) ? estimateLunarDay(date, 'America/Guayaquil') : null
+    const lunarInfo = lunarDay ? LUNAR_STAGES[lunarDay.phase] : null
+    const observedDetails: ActivityDetails = {
+      ...(type === 'observation' && analysis.status === 'ready' && analysis.profile
+        ? { ...details, visualProfile: analysis.profile }
+        : details),
+      ...(lunarDay && lunarInfo
+        ? { lunarStage: lunarDay.phase, lunarLabel: `${lunarInfo.ancestral} / ${lunarInfo.label}` }
+        : {}),
+    }
 
     const draft: ActivityDraft = {
       id: id.current,
@@ -753,6 +761,43 @@ export default function ActivityModal({
               </>
             )}
             <AgriculturalCycleFields type={type} date={date} details={details} events={existingActivities} busy={busy} onDetails={setDetails}/>
+            {/^\d{4}-\d{2}-\d{2}$/.test(date) && (() => {
+              const lunar = estimateLunarDay(date, 'America/Guayaquil')
+              const stage = LUNAR_STAGES[lunar.phase]
+              return (
+                <div className="activity-garden-storage-note" role="note" style={{ gridColumn: '1 / -1' }}>
+                  <strong aria-label="Orientación del calendario lunar">🌙 {stage.ancestral} · {stage.label}:</strong> {stage.description} <em>(Orientación MSP 2017; no bloquea ni reemplaza tu registro.)</em>
+                </div>
+              )
+            })()}
+            <label className="activity-garden-field">
+              <span>⏱️ Horas trabajadas <em>(opcional, 0.25 a 16 h)</em></span>
+              <input
+                type="number"
+                min="0.25"
+                max="16"
+                step="0.25"
+                disabled={busy}
+                aria-label="Horas trabajadas"
+                placeholder="Ej. 1.5"
+                value={details.hoursWorked ?? ''}
+                onChange={event =>
+                  detail('hoursWorked', event.target.value === '' ? undefined : Number(event.target.value))
+                }
+              />
+            </label>
+            <label className="activity-garden-field">
+              <span>🌿 Saber ancestral aplicado <em>(opcional)</em></span>
+              <input
+                type="text"
+                maxLength={300}
+                disabled={busy}
+                aria-label="Saber ancestral aplicado"
+                placeholder="Ej. Realizado al amanecer en luna menguante"
+                value={details.ancestralPractice ?? ''}
+                onChange={event => detail('ancestralPractice', event.target.value || undefined)}
+              />
+            </label>
           </div>
 
           <div className="activity-garden-evidence-grid">

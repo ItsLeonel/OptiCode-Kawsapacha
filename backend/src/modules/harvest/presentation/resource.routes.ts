@@ -7,8 +7,8 @@ import { requireCommunityRole } from '../../../shared/middlewares/communityRole.
 const router = Router({ mergeParams: true })
 
 router.get('/', requireAuth, list)
-router.post('/', requireAuth, requireCommunityRole(['RESPONSABLE', 'CUIDADOR']), create)
-router.patch('/:resourceId', requireAuth, requireCommunityRole(['RESPONSABLE', 'CUIDADOR']), update)
+router.post('/', requireAuth, requireCommunityRole(['RESPONSABLE']), create)
+router.patch('/:resourceId', requireAuth, requireCommunityRole(['RESPONSABLE']), update)
 router.delete('/:resourceId', requireAuth, requireCommunityRole(['RESPONSABLE']), remove)
 
 export default router

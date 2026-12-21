@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useState, type FormEvent, type ChangeEvent } from 'react'
 import App from '../../App'
-import { authApi, getToken, type UserSession } from '../../services/api'
+import { authApi, getToken, subscribeSessionChange, type UserSession } from '../../services/api'
 import AdminIcon from './AdminIcon'
 import type { AdminPanelKind } from './admin-types'
 import './admin-portal.css'
@@ -63,12 +63,16 @@ export default function AdminPortalRoot() {
   const [access, setAccess] = useState<Access>('checking')
   const [verifiedUser, setVerifiedUser] = useState<UserSession | null>(null)
   const [error, setError] = useState('')
+  const [sessionRevision, setSessionRevision] = useState(0)
   
   useEffect(() => {
     const onNavigation = () => setRoute(currentRoute())
     window.addEventListener('hashchange', onNavigation)
     window.addEventListener('popstate', onNavigation)
     return () => { window.removeEventListener('hashchange', onNavigation); window.removeEventListener('popstate', onNavigation) }
+  }, [])
+  useEffect(() => {
+    return subscribeSessionChange(() => setSessionRevision(v => v + 1))
   }, [])
   useEffect(() => {
     if (!route || route.preview) return
@@ -83,7 +87,7 @@ export default function AdminPortalRoot() {
       else { setAccess('forbidden'); setError('Tu cuenta no tiene permiso para este panel.') }
     }).catch(() => { if (current) { setAccess('login'); setError('No se pudo verificar la sesión. Vuelve a iniciar sesión.') } })
     return () => { current = false }
-  }, [route?.kind, route?.preview])
+  }, [route?.kind, route?.preview, sessionRevision])
   if (!route) return <App/>
   if (route.preview) return <Suspense fallback={<main className="kap-access-page">Cargando panel…</main>}><Dashboard kind={route.kind} isPreview onLogout={adminHome} onBack={adminHome}/></Suspense>
   if (access === 'checking') return <main className="kap-access-page" role="status"><div className="kap-access-card"><AdminIcon name="shield" size={35}/><h1>Verificando permisos</h1><p>Consultando el rol vigente con el servidor…</p></div></main>

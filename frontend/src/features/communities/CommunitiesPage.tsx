@@ -15,6 +15,8 @@ import EventsSection from './EventsSection'
 import KnowledgeSection from './KnowledgeSection'
 import RankingSection from './RankingSection'
 import MemberProfileModal from './MemberProfileModal'
+import EcuadorGardensMap from '../../shared/components/EcuadorGardensMap'
+import SourcesModal from '../../shared/components/SourcesModal'
 import { DirectorySection, SharedGardensSection } from './DirectoryAndGardensSection'
 import { communityFeedApi, type CommunityFeedItem } from './community-ecosystem.api'
 import { COMMUNITY_SPACES, type Community, type CommunitySave, type CommunitySpace } from './communities'
@@ -68,6 +70,7 @@ export default function CommunitiesPage({
   const [isJoinOpen, setJoinOpen] = useState(entryAction === 'join')
   const [isMembersOpen, setMembersOpen] = useState(false)
   const [isWarehouseOpen, setWarehouseOpen] = useState(false)
+  const [isSourcesOpen, setSourcesOpen] = useState(false)
   const [profileUserId, setProfileUserId] = useState<string | null>(null)
   const [space, setSpace] = useState<CommunitySpace | null>(null)
   const [notice, setNotice] = useState('')
@@ -117,10 +120,11 @@ export default function CommunitiesPage({
   }
 
   async function saveCommunity(values: Community) {
+    const wasEditing = Boolean((values as any).id)
     await onSave(values)
     setFormOpen(false)
     setNotice(
-      community
+      wasEditing
         ? 'Cambios guardados en la comunidad.'
         : 'Comunidad creada. Ya puedes consultar sus datos, invitar miembros y registrar su huerto compartido.'
     )
@@ -137,7 +141,7 @@ export default function CommunitiesPage({
           <span aria-current="page">Comunidad</span>
         </nav>
         {user ? (
-          <span className="community-visitor" style={{ background: 'rgba(56, 161, 105, 0.15)', color: '#2f855a' }}>
+          <span className="community-visitor">
             <span aria-hidden="true">●</span> {user.name} · {user.role}
             {currentCommunityRole && (
               <strong style={{ marginLeft: '6px' }}>
@@ -172,7 +176,7 @@ export default function CommunitiesPage({
           )}
         </div>
 
-        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+        <div className="community-hero-actions">
           {(!community || isResponsable) && (
             <button className="community-primary-button community-create" type="button" onClick={editCommunity}>
               <GardenIcon name="community"/>
@@ -181,8 +185,7 @@ export default function CommunitiesPage({
             </button>
           )}
           {community && !isResponsable && !hasCreatedOwnCommunity && (
-            <button type="button" onClick={() => { setSpace(null); setFormOpen(true) }}
-              style={{ background: '#2b6cb0', color: '#fff', border: 'none', borderRadius: '12px', padding: '12px 18px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}>
+            <button type="button" className="community-hero-action-btn" onClick={() => { setSpace(null); setFormOpen(true) }}>
               <GardenIcon name="plus"/> Crear mi comunidad propia
             </button>
           )}
@@ -191,21 +194,20 @@ export default function CommunitiesPage({
           )}
           {community && (
             <>
-              <button type="button" onClick={() => setMembersOpen(true)}
-                style={{ background: '#2f855a', color: '#fff', border: 'none', borderRadius: '12px', padding: '12px 18px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}>
+              <button type="button" className="community-hero-action-btn" onClick={() => setMembersOpen(true)}>
                 👥 Integrantes {isResponsable ? '& Roles' : ''}
               </button>
-              <button type="button" onClick={() => setWarehouseOpen(true)}
-                style={{ background: '#2b6cb0', color: '#fff', border: 'none', borderRadius: '12px', padding: '12px 18px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}>
+              <button type="button" className="community-hero-action-btn" onClick={() => setWarehouseOpen(true)}>
                 🌾 Almacén & Cosechas
               </button>
-              <button type="button" onClick={() => setSpace('ranking')}
-                style={{ background: '#b7791f', color: '#fff', border: 'none', borderRadius: '12px', padding: '12px 18px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}>
+              <button type="button" className="community-hero-action-btn" onClick={() => setSpace('ranking')}>
                 🏆 Ranking
               </button>
+              <button type="button" className="community-hero-action-btn" onClick={() => setSpace('gardens-map')}>
+                🗺️ Mapa de huertos
+              </button>
               {user && (
-                <button type="button" onClick={() => setProfileUserId(user.id)}
-                  style={{ background: '#1e4e3d', color: '#fff', border: '1px solid #cce197', borderRadius: '12px', padding: '12px 18px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.95rem' }}>
+                <button type="button" className="community-hero-action-btn" onClick={() => setProfileUserId(user.id)}>
                   🌿 Mi perfil y talentos
                 </button>
               )}
@@ -232,7 +234,7 @@ export default function CommunitiesPage({
 
         <section className="community-panel community-recent" aria-labelledby="community-recent-title">
           <h2 id="community-recent-title"><GardenIcon name="leaf"/>Lo más reciente en la comunidad</h2>
-          <p className="community-section-note">Novedades reales de tu comunidad y avisos MSP.</p>
+          <p className="community-section-note">Publicaciones y actividades recientes de tu comunidad.</p>
           {activeCommunityId && user && (
             <select
               aria-label="Filtrar novedades"
@@ -279,11 +281,14 @@ export default function CommunitiesPage({
         <button type="button" onClick={() => setSpace('garden')}><span className="community-shortcut-icon"><CommunityShortcutIcon name="garden"/></span><span><strong>Huertos compartidos</strong><small>Cultivamos y aprendemos juntos.</small></span><CommunityIcon name="chevron"/></button>
         <button type="button" onClick={() => setSpace('experience')}><span className="community-shortcut-icon"><CommunityIcon name="camera"/></span><span><strong>Publicar mi experiencia</strong><small>Comparte lo que cultivas.</small></span><CommunityIcon name="chevron"/></button>
       </nav>
-      <p className="community-visit-note"><CommunityIcon name="info"/>{user ? `Sesión activa · ${user.name}` : 'Demostración pública · '}Datos guardados en la base de datos.</p>
+      <p className="community-visit-note">
+        <span className="community-visit-status">{user ? <><CommunityIcon name="info"/>Sesión activa · {user.name}</> : null}</span>
+        <button type="button" className="kp-sources-trigger" onClick={() => setSourcesOpen(true)}>📚 Fuentes de información</button>
+      </p>
       <GameDecoration kind="flowers" className="community-corner-flowers"/>
     </div>
 
-    {isFormOpen && <CommunityForm community={isResponsable ? community : null} acceptedMembersCount={acceptedMembersCount} onSave={saveCommunity} onClose={() => setFormOpen(false)}/>}
+    {isFormOpen && <CommunityForm community={isResponsable ? community : null} acceptedMembersCount={isResponsable && community ? acceptedMembersCount : 1} onSave={saveCommunity} onClose={() => setFormOpen(false)}/>}
     {isJoinOpen && <CommunityJoinDialog onClose={() => setJoinOpen(false)} onCreate={editCommunity} onHome={onHome}/>}
     {isMembersOpen && community && (
       <CommunityMembersPanel
@@ -301,9 +306,12 @@ export default function CommunitiesPage({
       <CommunityWarehouse
         communityId={communityId ?? (community as any)?.id ?? null}
         communityName={community.name}
+        currentCommunityRole={currentCommunityRole}
+        isResponsable={isResponsable}
         onClose={() => setWarehouseOpen(false)}
       />
     )}
+    {isSourcesOpen && <SourcesModal onClose={() => setSourcesOpen(false)} />}
     {profileUserId && activeCommunityId && (
       <MemberProfileModal
         communityId={activeCommunityId}
@@ -332,6 +340,9 @@ export default function CommunitiesPage({
       )}
       {space === 'ranking' && (
         <RankingSection activeCommunityId={activeCommunityId} defaultProvince={communityProvince(community) || ''} />
+      )}
+      {space === 'gardens-map' && (
+        <EcuadorGardensMap />
       )}
     </CommunityDialog>}
   </main>

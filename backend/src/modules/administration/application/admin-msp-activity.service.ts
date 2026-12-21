@@ -40,6 +40,7 @@ const ACTIVITY_NAMES_ES: Record<string, string> = {
   fertilizing: 'Abonado orgánico',
   weeding: 'Limpieza y mantenimiento',
   hilling: 'Aporque',
+  plant_bath: 'Baño de las plantas',
   harvest: 'Cosecha',
   sowing: 'Siembra',
   replanting: 'Trasplante o resiembra',

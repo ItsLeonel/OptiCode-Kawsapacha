@@ -1,6 +1,6 @@
 import type { CommunityRoleRepository } from './ports/community-role.repository'
 
-export type CommunityRole = 'RESPONSABLE' | 'CUIDADOR' | 'PARTICIPANTE'
+export type CommunityRole = 'RESPONSABLE' | 'PARTICIPANTE'
 export function createCommunityRoleService(repository: CommunityRoleRepository) {
   return async function checkCommunityRole(
     communityId: string, userId: string, allowedRoles: CommunityRole[],

@@ -9,7 +9,8 @@ import {
 interface Props {
   communityId: string | null
   communityName: string
-  currentCommunityRole?: 'RESPONSABLE' | 'CUIDADOR' | 'PARTICIPANTE' | null
+  currentCommunityRole?: 'RESPONSABLE' | 'PARTICIPANTE' | null
+  isResponsable?: boolean
   onClose: () => void
 }
 
@@ -17,6 +18,7 @@ export default function CommunityWarehouse({
   communityId,
   communityName,
   currentCommunityRole,
+  isResponsable: isResponsableProp,
   onClose,
 }: Props) {
   const [tab, setTab] = useState<'HARVESTS' | 'INVENTORY'>('HARVESTS')
@@ -28,13 +30,23 @@ export default function CommunityWarehouse({
 
   // Formulario nuevo recurso
   const [name, setName] = useState('')
-  const [category, setCategory] = useState<'TOOL' | 'SUPPLY' | 'SEED'>('TOOL')
+  const [category, setCategory] = useState<'TOOL' | 'IMPLEMENT' | 'SEED' | 'FERTILIZER' | 'SUPPLY'>('TOOL')
+  const [categoryFilter, setCategoryFilter] = useState<'ALL' | 'TOOL' | 'IMPLEMENT' | 'SEED' | 'FERTILIZER' | 'SUPPLY'>('ALL')
+  const [pendingDelete, setPendingDelete] = useState<CommunityResource | null>(null)
   const [quantity, setQuantity] = useState(1)
   const [unit, setUnit] = useState('unidades')
   const [description, setDescription] = useState('')
 
-  const isResponsable = !currentCommunityRole || currentCommunityRole === 'RESPONSABLE'
-  const canManageSupplies = isResponsable || currentCommunityRole === 'CUIDADOR'
+  const CATEGORY_META: Record<string, { label: string; icon: string }> = {
+    TOOL: { label: 'Herramienta', icon: '⛏️' },
+    IMPLEMENT: { label: 'Implemento', icon: '🧰' },
+    SEED: { label: 'Semilla / Esqueje', icon: '🌱' },
+    FERTILIZER: { label: 'Abono', icon: '🍂' },
+    SUPPLY: { label: 'Otro insumo / Cosecha', icon: '🧪' },
+  }
+
+  const isResponsable = isResponsableProp ?? currentCommunityRole === 'RESPONSABLE'
+  const canManageSupplies = isResponsable
 
   useEffect(() => {
     if (!communityId) return
@@ -65,7 +77,7 @@ export default function CommunityWarehouse({
     e.preventDefault()
     if (!communityId || !name.trim()) return
     if (!canManageSupplies) {
-      setError('Solo Cuidadores y Responsables pueden registrar recursos en el almacén.')
+      setError('Solo el Responsable de la comunidad puede registrar recursos en el almacén.')
       return
     }
     setError('')
@@ -102,19 +114,21 @@ export default function CommunityWarehouse({
     }
   }
 
-  async function handleDeleteResource(resourceId: string) {
-    if (!communityId) return
+  async function confirmDeleteResource() {
+    if (!communityId || !pendingDelete) return
     if (!isResponsable) {
-      setError('Solo el Responsable de la comunidad puede eliminar herramientas del almacén.')
+      setError('Solo el Responsable de la comunidad puede eliminar recursos del almacén.')
+      setPendingDelete(null)
       return
     }
-    if (!confirm('¿Seguro que deseas eliminar este recurso del inventario?')) return
     try {
-      await resourceApi.remove(communityId, resourceId)
-      setMessage('Recurso eliminado del almacén.')
+      await resourceApi.remove(communityId, pendingDelete.id)
+      setMessage(`Recurso "${pendingDelete.name}" eliminado del almacén.`)
+      setPendingDelete(null)
       await loadData()
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : 'Error al eliminar recurso')
+      setPendingDelete(null)
     }
   }
 
@@ -318,12 +332,14 @@ export default function CommunityWarehouse({
                     <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#4a5568', marginBottom: '4px' }}>Categoría</label>
                     <select
                       value={category}
-                      onChange={e => setCategory(e.target.value as 'TOOL' | 'SUPPLY' | 'SEED')}
+                      onChange={e => setCategory(e.target.value as 'TOOL' | 'IMPLEMENT' | 'SEED' | 'FERTILIZER' | 'SUPPLY')}
                       style={{ width: '100%', padding: '8px 12px', borderRadius: '8px', border: '1px solid #cbd5e0', fontSize: '0.9rem' }}
                     >
-                      <option value="TOOL">Herramienta ⛏</option>
-                      <option value="SUPPLY">Insumo / Cosecha 🧪</option>
+                      <option value="TOOL">Herramienta ⛏️</option>
+                      <option value="IMPLEMENT">Implemento 🧰</option>
                       <option value="SEED">Semilla / Esqueje 🌱</option>
+                      <option value="FERTILIZER">Abono 🍂</option>
+                      <option value="SUPPLY">Otro insumo / Cosecha 🧪</option>
                     </select>
                   </div>
                   <div>
@@ -390,28 +406,85 @@ export default function CommunityWarehouse({
                 }}
               >
                 <span>ℹ️</span>
-                <span>El registro y gestión de herramientas e insumos está reservado para Cuidadores y Responsables.</span>
+                <span>El registro y gestión de herramientas e insumos está reservado únicamente para el Responsable de la comunidad.</span>
               </div>
             )}
 
             {/* Listado de recursos y cosechas automáticas */}
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px', flexWrap: 'wrap', gap: '8px' }}>
               <h3 style={{ margin: 0, fontSize: '1rem', color: '#2d3748' }}>
-                Inventario de la comunidad ({resources.length})
+                Inventario de la comunidad ({resources.filter(r => categoryFilter === 'ALL' || r.category === categoryFilter).length})
               </h3>
-              <small style={{ color: '#718096' }}>Incluye herramientas manuales y cosechas reflejadas</small>
+              <small style={{ color: '#718096' }}>Herramientas, implementos, semillas, abonos y cosechas</small>
             </div>
+            <div role="group" aria-label="Filtrar bodega por categoría" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', marginBottom: '12px' }}>
+              {([
+                ['ALL', 'Todas'],
+                ['TOOL', 'Herramientas'],
+                ['IMPLEMENT', 'Implementos'],
+                ['SEED', 'Semillas'],
+                ['FERTILIZER', 'Abonos'],
+                ['SUPPLY', 'Insumos / Cosechas'],
+              ] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  type="button"
+                  aria-pressed={categoryFilter === key}
+                  onClick={() => setCategoryFilter(key)}
+                  style={{
+                    padding: '6px 12px',
+                    minHeight: '36px',
+                    borderRadius: '999px',
+                    border: categoryFilter === key ? '1px solid #1b4d27' : '1px solid #cbd5e0',
+                    background: categoryFilter === key ? '#1b4d27' : '#fff',
+                    color: categoryFilter === key ? '#fff' : '#2d3748',
+                    fontSize: '0.8rem',
+                    fontWeight: 600,
+                    cursor: 'pointer',
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            {pendingDelete && (
+              <div
+                role="alertdialog"
+                aria-modal="false"
+                aria-label="Confirmar eliminación de recurso"
+                style={{
+                  marginBottom: '12px',
+                  padding: '12px 14px',
+                  borderRadius: '10px',
+                  border: '1px solid #fc8181',
+                  background: '#fff5f5',
+                  color: '#742a2a',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: '10px',
+                  flexWrap: 'wrap',
+                }}
+              >
+                <span>¿Eliminar <strong>{pendingDelete.name}</strong> del inventario de la bodega?</span>
+                <div style={{ display: 'flex', gap: '8px' }}>
+                  <button type="button" onClick={() => setPendingDelete(null)} style={{ minHeight: '38px', padding: '6px 12px', borderRadius: '8px', border: '1px solid #a0aec0', background: '#fff', cursor: 'pointer', fontWeight: 600 }}>Cancelar</button>
+                  <button type="button" onClick={confirmDeleteResource} style={{ minHeight: '38px', padding: '6px 12px', borderRadius: '8px', border: 'none', background: '#c53030', color: '#fff', cursor: 'pointer', fontWeight: 700 }}>Eliminar recurso</button>
+                </div>
+              </div>
+            )}
 
             {loading ? (
               <p style={{ textAlign: 'center', padding: '24px 0', color: '#718096' }}>Cargando inventario...</p>
-            ) : resources.length === 0 ? (
+            ) : resources.filter(r => categoryFilter === 'ALL' || r.category === categoryFilter).length === 0 ? (
               <p style={{ color: '#718096', fontSize: '0.9rem', textAlign: 'center', padding: '24px 0' }}>
-                No hay herramientas ni insumos registrados aún en el almacén.
+                No hay recursos registrados para esta categoría en el almacén.
               </p>
             ) : (
               <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '12px' }}>
-                {resources.map(r => {
+                {resources.filter(r => categoryFilter === 'ALL' || r.category === categoryFilter).map(r => {
                   const isHarvestSupply = r.name.startsWith('Cosecha') || (r.category === 'SUPPLY' && r.name.toLowerCase().includes('cosecha'))
+                  const meta = CATEGORY_META[r.category] ?? { label: r.category, icon: '📦' }
                   return (
                     <div
                       key={r.id}
@@ -429,18 +502,22 @@ export default function CommunityWarehouse({
                       <div>
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                           <strong style={{ fontSize: '1rem', color: isHarvestSupply ? '#22543d' : '#2d3748' }}>
-                            {isHarvestSupply ? '🧺' : r.category === 'TOOL' ? '⛏' : r.category === 'SUPPLY' ? '🧪' : '🌱'} {r.name}
+                            {isHarvestSupply ? '🧺' : meta.icon} {r.name}
                           </strong>
                           {isResponsable && (
                             <button
                               type="button"
-                              onClick={() => handleDeleteResource(r.id)}
-                              style={{ background: 'none', border: 'none', color: '#e53e3e', cursor: 'pointer', fontSize: '0.9rem' }}
+                              onClick={() => setPendingDelete(r)}
+                              style={{ background: 'none', border: 'none', color: '#e53e3e', cursor: 'pointer', fontSize: '0.9rem', minWidth: '32px', minHeight: '32px' }}
+                              aria-label={`Eliminar ${r.name}`}
                               title="Eliminar recurso (Solo Responsable)"
                             >
                               ✕
                             </button>
                           )}
+                        </div>
+                        <div style={{ fontSize: '0.76rem', color: '#4a5568', marginTop: '2px' }}>
+                          Categoría: <strong>{meta.label}</strong>
                         </div>
                         <div style={{ fontSize: '0.85rem', color: '#4a5568', marginTop: '6px' }}>
                           Cantidad disponible: <strong>{r.quantity} {r.unit}</strong>

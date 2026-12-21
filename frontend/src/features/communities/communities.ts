@@ -11,4 +11,5 @@ export const COMMUNITY_SPACES: Record<CommunitySpace, { title: string; descripti
   garden: { title: 'Huertos compartidos', description: 'Huertos medicinales autorizados de tu comunidad.', empty: 'Tu comunidad aún no tiene un huerto registrado.' },
   activities: { title: 'Eventos, talleres y mingas', description: 'Encuentros comunitarios locales y actividades oficiales del MSP.', empty: 'Aún no hay actividades programadas.' },
   ranking: { title: 'Ranking de comunidades', description: 'Clasificación nacional y provincial de competencia positiva.', empty: 'Aún no hay comunidades clasificadas.' },
+  'gardens-map': { title: 'Mapa del Ecuador con los huertos', description: 'Explora los huertos medicinales registrados por región, provincia, modalidad y cercas.', empty: 'Aún no hay huertos registrados en el mapa.' },
 }

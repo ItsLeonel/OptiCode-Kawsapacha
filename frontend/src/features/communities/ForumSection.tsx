@@ -258,7 +258,7 @@ export default function ForumSection({ communityId, currentUserId, onChanged }: 
 
       {showRules && (
         <div className="kce-banner">
-          <strong>Normas del foro comunitario (C-11):</strong>
+          <strong>Normas del foro comunitario:</strong>
           <ul style={{ margin: '6px 0 0 18px', padding: 0 }}>
             {rules.map((r, i) => (
               <li key={i}>{r}</li>

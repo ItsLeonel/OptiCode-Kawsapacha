@@ -6,7 +6,7 @@ import { requireHarvestRole } from '../../../shared/middlewares/harvestRole.midd
 
 // Rutas para plantas: /api/plants/:id/harvest
 export const plantHarvestRouter = Router({ mergeParams: true })
-// Requiere rol RESPONSABLE o CUIDADOR (PARTICIPANTE obtiene 403)
+// Requiere membresía activa en la comunidad (RESPONSABLE o PARTICIPANTE) o ser creador del huerto personal
 plantHarvestRouter.post('/', requireAuth, requireHarvestRole, harvestPlant)
 
 // Rutas para huertos: /api/gardens/:id/harvests

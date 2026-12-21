@@ -20,6 +20,14 @@ model User {
   role         String   @default("USUARIO") // ADMIN_TECNICO | ADMIN_MSP | USUARIO
   isActive     Boolean  @default(true)
 
+  // Consentimientos legales obligatorios al registrarse (nullable por compatibilidad con cuentas previas)
+  termsAcceptedAt      DateTime?
+  termsVersion         String?
+  privacyAcceptedAt    DateTime?
+  privacyVersion       String?
+  forumRulesAcceptedAt DateTime?
+  forumRulesVersion    String?
+
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
@@ -159,6 +167,7 @@ model RealGarden {
   harvests   HarvestRecord[]
   activities GardenActivity[]
 
+  @@index([province, kind])
   @@map("real_gardens")
 }
 
@@ -295,7 +304,7 @@ model CommunityResource {
   id          String @id @default(cuid())
   communityId String
   name        String
-  // TOOL | SUPPLY | SEED
+  // TOOL | IMPLEMENT | SEED | FERTILIZER | SUPPLY
   category    String
   quantity    Int    @default(1)
   unit        String @default("unidades")
@@ -308,6 +317,7 @@ model CommunityResource {
 
   community Community @relation(fields: [communityId], references: [id], onDelete: Cascade)
 
+  @@index([communityId, category])
   @@map("community_resources")
 }
 
@@ -317,7 +327,7 @@ model GardenActivity {
   id               String    @id @default(cuid())
   gardenId         String
   actorUserId      String
-  // preparation | weeding | sowing | watering | fertilizing | hilling | replanting | observation | harvest
+  // preparation | weeding | sowing | watering | fertilizing | hilling | plant_bath | observation | harvest | sowing_ritual | gratitude_ritual | signage | postharvest
   type             String
   performedDate    String    // YYYY-MM-DD
   createdAt        DateTime  @default(now())
@@ -326,6 +336,8 @@ model GardenActivity {
   plotIndex        Int?
   notes            String    @default("")
   details          String    @default("{}") // JSON string con cantidades, método, etc.
+  hoursWorked      Float?    // Horas trabajadas declaradas en la actividad (0.25 a 16)
+  lunarPhase       String?   // Fase lunar orientativa vigente en performedDate (nombre Kichwa)
   clientActivityId String?   @unique       // Idempotencia
   voidedAt         DateTime?
   voidReason       String?

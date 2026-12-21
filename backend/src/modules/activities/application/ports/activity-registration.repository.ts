@@ -18,6 +18,7 @@ export interface FullPersistedActivity extends PersistedActivity {
 export interface ActivityInputData {
  gardenId:string;actorUserId:string;type:ActivityType;performedDate:string;targetKind:string;
  plantId?:string|null;plotIndex?:number|null;notes:string;details:string;
+ hoursWorked?:number|null;lunarPhase?:string|null;
  clientActivityId:string|null;careLogId:string|null;harvestRecordId:string|null;
  reviewStatus:'APPROVED'
 }
@@ -40,4 +41,5 @@ export interface ActivityRegistrationServices {
  harvestPlant(plantId:string,quantity:string,notes:string,userId:string):Promise<{id:string}>
  evaluateActivityReward(input:{id:string;actorUserId:string;type:string;performedDate:string;targetKind:string;plantId:string|null;plotIndex:number|null}):Promise<{awarded:boolean;pointsAwarded:number;totalPoints:number;level:string;reason:string}>
  syncUserMissionsAndBadges(userId:string):Promise<unknown>
+ calculateDayLunarInfo?:(dateStr:string,timezoneStr?:string)=>{phase:string;phaseName:string;kichwaName:string}
 }

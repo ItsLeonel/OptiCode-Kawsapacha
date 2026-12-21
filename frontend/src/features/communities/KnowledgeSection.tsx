@@ -14,7 +14,6 @@ interface Props {
 }
 
 export default function KnowledgeSection({ communityId, currentUserId, isResponsable, onChanged }: Props) {
-  const [disclaimer, setDisclaimer] = useState('')
   const [communityEntries, setCommunityEntries] = useState<CommunityKnowledgeItem[]>([])
   const [mspResources, setMspResources] = useState<MspKnowledgeResource[]>([])
   const [q, setQ] = useState('')
@@ -37,7 +36,6 @@ export default function KnowledgeSection({ communityId, currentUserId, isRespons
     setError('')
     try {
       const res = await knowledgeApi.list(communityId, { q, category })
-      setDisclaimer(res.disclaimer)
       setCommunityEntries(res.communityEntries)
       setMspResources(res.mspResources)
     } catch (err) {
@@ -117,10 +115,6 @@ export default function KnowledgeSection({ communityId, currentUserId, isRespons
 
   return (
     <div className="kce-shell">
-      <div className="kce-banner kce-banner-warn">
-        <strong>Aviso educativo:</strong> {disclaimer || 'Los saberes tradicionales y recursos comunitarios son informativos y no sustituyen orientación profesional de salud.'}
-      </div>
-
       <div className="kce-toolbar">
         <div className="kce-filters">
           <input

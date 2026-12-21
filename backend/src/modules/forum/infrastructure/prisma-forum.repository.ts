@@ -10,7 +10,7 @@ export const prismaForumRepository: ForumRepository = {
       select: { roleInCommunity: true },
     })
     if (!member) return null
-    return { roleInCommunity: member.roleInCommunity as 'RESPONSABLE' | 'CUIDADOR' | 'PARTICIPANTE' }
+    return { roleInCommunity: member.roleInCommunity as 'RESPONSABLE' | 'PARTICIPANTE' }
   },
 
   countRecentThreadsByAuthor(communityId, authorId, since) {

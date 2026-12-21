@@ -101,10 +101,9 @@ export default function MyGardenPage({
     >
       <GardenRegionalBackground region={region} variant={realGarden && !terrainView ? 'garden' : 'welcome'} background={terrainView ? regionalLandscapes[region] : undefined} />
       {user ? (
-        <div className="garden-visitor-notice" style={{ background: 'rgba(56, 161, 105, 0.15)', color: '#276749' }}>
+        <div className="garden-visitor-notice" style={{ background: 'rgba(18, 62, 34, 0.88)', borderColor: '#dbc47c', color: '#fff6d8' }}>
           <span className="garden-visitor-dot" style={{ background: '#38a169' }} />
-          Sesión activa: <strong>{user.name}</strong> ({user.role}) ·
-          <span> Tus plantas, bitácoras y cosechas se guardan en la base de datos.</span>
+          Sesión activa: <strong>{user.name}</strong> ({user.role})
           {onOpenNotifications && (
             <button
               type="button"

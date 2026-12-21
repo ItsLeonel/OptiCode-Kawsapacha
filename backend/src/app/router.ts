@@ -2,6 +2,7 @@ import { Router } from 'express'
 import authRoutes from '../modules/auth/presentation/auth.routes'
 import communityRoutes from '../modules/communities/presentation/community.routes'
 import gardenRoutes from './garden-router'
+import { gardenMapRouter } from '../modules/gardens/presentation/garden-map.routes'
 import catalogRoutes from '../modules/catalog/presentation/catalog.routes'
 import plantRoutes from '../modules/plants/presentation/plant.routes'
 import memberRoutes from '../modules/communities/presentation/member.routes'
@@ -59,6 +60,7 @@ router.use('/communities/:id/harvests', communityHarvestRouter)
 router.use('/communities/:id', communityMemberProfileRouter)
 router.use('/communities', communityRoutes)
 router.use('/invitations', invitationRoutes)
+router.use('/gardens-map', gardenMapRouter)
 router.use('/gardens', gardenRoutes)
 router.use('/gardens/:gardenId/activities', activityRoutes)
 router.use('/gardens/:id/harvests', gardenHarvestRouter)

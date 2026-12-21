@@ -4,7 +4,7 @@ import { validDate } from '../plant-record'
 
 /** Local rules V1, not server-approved balances or verification of physical actions. */
 export const LOCAL_POINTS: Readonly<Record<ActivityType, number>> = {
-  preparation: 10, weeding: 8, sowing: 20, watering: 5, fertilizing: 8, hilling: 8, observation: 12, harvest: 20,
+  preparation: 10, weeding: 8, sowing: 20, watering: 5, fertilizing: 8, hilling: 8, plant_bath: 8, observation: 12, harvest: 20,
   // Nuevos registros de ciclo agrícola: 0 puntos hasta definir reglas versionadas.
   sowing_ritual: 0, gratitude_ritual: 0, signage: 0, postharvest: 0,
 }
@@ -45,8 +45,14 @@ export function calculateProgress(journal: GardenJournal, responsible?: string) 
     { id: 'observer', label: 'Mirada atenta', criterion: 'Seguimiento con foto en tres fechas distintas', earned: observedDays >= 3 },
     { id: 'harvest', label: 'Cosecha con memoria', criterion: 'Una cosecha registrada con evidencia fotográfica', earned: eligible.some(item => item.type === 'harvest' && item.photoIds.length > 0) },
   ]
+  const totalHoursWorked = Math.round(
+    eligible.reduce((sum, item) => {
+      const hrs = item.hoursWorked ?? item.details.hoursWorked
+      return sum + (typeof hrs === 'number' && Number.isFinite(hrs) && hrs > 0 ? hrs : 0)
+    }, 0) * 100
+  ) / 100
   return { points, level: level.name, nextLevel: next?.name, remaining: next ? Math.max(0, next.threshold - points) : 0,
     progressPercent: next ? Math.min(100, Math.round((points - level.threshold) / (next.threshold - level.threshold) * 100)) : 100,
-    ledger, badges, activities: eligible.length,
+    ledger, badges, activities: eligible.length, totalHoursWorked, completedActivitiesTotal: eligible.length,
   }
 }

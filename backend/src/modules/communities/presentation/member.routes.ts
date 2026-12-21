@@ -6,7 +6,7 @@ import { requireCommunityRole } from '../../../shared/middlewares/communityRole.
 
 const router = Router({ mergeParams: true })
 
-// Listar miembros: acceso para cualquier miembro activo (PARTICIPANTE, CUIDADOR, RESPONSABLE)
+// Listar miembros: acceso para cualquier miembro activo (PARTICIPANTE, RESPONSABLE)
 router.get('/', requireAuth, list)
 
 // Acciones solo para RESPONSABLE

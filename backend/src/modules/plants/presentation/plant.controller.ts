@@ -1,19 +1,34 @@
 import type { Response } from 'express'
 import { registerPlant, listPlantsByGarden, getPlantPassport, removePlant, archivePlant, updatePlantDetails } from '../plant.module'
 import { ok, fail } from '../../../shared/utils/response'
+import { removeUploadedFileSafe, verifyDiskImageMagicBytes } from '../../../shared/middlewares/upload.middleware'
 import type { AuthRequest } from '../../../shared/types/index'
 
 export async function register(req: AuthRequest, res: Response): Promise<void> {
-  if (!req.user) return void fail(res, 'UNAUTHORIZED', 'No autenticado.', 401)
+  if (!req.user) {
+    await removeUploadedFileSafe(req.file?.path)
+    return void fail(res, 'UNAUTHORIZED', 'No autenticado.', 401)
+  }
   if (!req.file) return void fail(res, 'MISSING_PHOTO', 'Se requiere una fotografía de la planta.', 400)
+
+  const validImage = await verifyDiskImageMagicBytes(req.file.path, req.file.mimetype)
+  if (!validImage) {
+    await removeUploadedFileSafe(req.file.path)
+    return void fail(res, 'INVALID_FILE_TYPE', 'El archivo enviado no es una imagen JPG, PNG o WebP válida.', 400)
+  }
 
   const gardenId = String(req.params['gardenId'] ?? '')
   const b = req.body as Record<string, string>
   const plotIndex = parseInt(b['plotIndex'] ?? '-1', 10)
 
-  if (!b['speciesId']) return void fail(res, 'VALIDATION_ERROR', 'Selecciona una especie del catálogo.', 400)
-  if (!Number.isInteger(plotIndex) || plotIndex < 0 || plotIndex > 5)
+  if (!b['speciesId']) {
+    await removeUploadedFileSafe(req.file.path)
+    return void fail(res, 'VALIDATION_ERROR', 'Selecciona una especie del catálogo.', 400)
+  }
+  if (!Number.isInteger(plotIndex) || plotIndex < 0 || plotIndex > 5) {
+    await removeUploadedFileSafe(req.file.path)
     return void fail(res, 'VALIDATION_ERROR', 'La parcela debe ser un número del 0 al 5.', 400)
+  }
 
   try {
     const plant = await registerPlant({
@@ -29,6 +44,7 @@ export async function register(req: AuthRequest, res: Response): Promise<void> {
     })
     ok(res, { plant }, 'Planta registrada en el huerto virtual.', 201)
   } catch (err: unknown) {
+    await removeUploadedFileSafe(req.file.path)
     const e = err as { code?: string; message: string }
     if (e.code === 'FORBIDDEN' || e.code === 'COMMUNITY_NOT_APPROVED') return void fail(res, e.code, e.message, 403)
     if (e.code === 'PLOT_OCCUPIED') return void fail(res, 'PLOT_OCCUPIED', e.message, 409)
@@ -98,9 +114,23 @@ export async function archive(req: AuthRequest, res: Response): Promise<void> {
 }
 
 export async function update(req: AuthRequest, res: Response): Promise<void> {
-  if (!req.user) return void fail(res, 'UNAUTHORIZED', 'No autenticado.', 401)
+  if (!req.user) {
+    await removeUploadedFileSafe(req.file?.path)
+    return void fail(res, 'UNAUTHORIZED', 'No autenticado.', 401)
+  }
   const plantId = String(req.params['id'] ?? '')
-  if (!plantId) return void fail(res, 'VALIDATION_ERROR', 'ID de planta requerido.', 400)
+  if (!plantId) {
+    await removeUploadedFileSafe(req.file?.path)
+    return void fail(res, 'VALIDATION_ERROR', 'ID de planta requerido.', 400)
+  }
+
+  if (req.file) {
+    const validImage = await verifyDiskImageMagicBytes(req.file.path, req.file.mimetype)
+    if (!validImage) {
+      await removeUploadedFileSafe(req.file.path)
+      return void fail(res, 'INVALID_FILE_TYPE', 'El archivo enviado no es una imagen JPG, PNG o WebP válida.', 400)
+    }
+  }
 
   const b = req.body as Record<string, string>
   const plotIndex = b['plotIndex'] !== undefined && b['plotIndex'] !== '' ? parseInt(b['plotIndex'], 10) : undefined
@@ -121,6 +151,7 @@ export async function update(req: AuthRequest, res: Response): Promise<void> {
     })
     ok(res, { plant }, 'Planta actualizada exitosamente.')
   } catch (err: unknown) {
+    await removeUploadedFileSafe(req.file?.path)
     const e = err as { code?: string; message: string }
     if (e.code === 'NOT_FOUND') return void fail(res, 'NOT_FOUND', e.message, 404)
     if (e.code === 'PLANT_NOT_APPROVED' || e.code === 'FORBIDDEN') return void fail(res, e.code, e.message, 403)

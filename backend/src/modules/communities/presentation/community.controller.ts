@@ -46,7 +46,11 @@ export async function list(req: AuthRequest, res: Response): Promise<void> {
 
 export async function getById(req: AuthRequest, res: Response): Promise<void> {
   try {
-    const community = await getCommunityById(String(req.params['id'] ?? ''))
+    const community = await getCommunityById(
+      String(req.params['id'] ?? ''),
+      req.user?.userId,
+      req.user?.role
+    )
     if (!community) return void fail(res, 'NOT_FOUND', 'Comunidad no encontrada.', 404)
     ok(res, { community }, 'Detalle de comunidad.')
   } catch {

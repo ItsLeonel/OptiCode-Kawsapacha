@@ -18,7 +18,7 @@ async function login(page: Page, email: string) {
 
 test('real API: create/edit both photos, regional backgrounds and another browser session', async ({ page, browser }) => {
   const email = `photos-${Date.now()}@example.test`
-  const account = await page.request.post('/api/auth/register', { data: { name: 'Photo owner', email, password } })
+  const account = await page.request.post('/api/auth/register', { data: { name: 'Photo owner', email, password, termsAccepted: true, privacyAccepted: true, forumRulesAccepted: true } })
   expect(account.status()).toBe(201)
   await login(page, email)
   await navigateModule(page, 'Comunidad')
@@ -85,7 +85,7 @@ test('switching selected communities uses all four static regional backgrounds',
   const provinces = ['Pichincha', 'Guayas', 'Napo', 'Galápagos']
   for (let i = 0; i < provinces.length; i++) {
     const email = `region-${stamp}-${i}@example.test`
-    const auth = (await (await page.request.post('/api/auth/register', { data: { name: `Owner ${i}`, email, password } })).json()).data
+    const auth = (await (await page.request.post('/api/auth/register', { data: { name: `Owner ${i}`, email, password, termsAccepted: true, privacyAccepted: true, forumRulesAccepted: true } })).json()).data
     const headers = { Authorization: `Bearer ${auth.token}` }
     const result = await page.request.post('/api/communities', { headers, data: { name: `Regional ${i}`, responsible: `Owner ${i}`, province: provinces[i], location: provinces[i], description: '' } })
     expect(result.status()).toBe(201)
@@ -110,7 +110,7 @@ test('switching selected communities uses all four static regional backgrounds',
 
 test('legacy location fallback uses a valid community province and keeps the optional default photo', async ({ page }) => {
   const email = `legacy-region-${Date.now()}@example.test`
-  const auth = (await (await page.request.post('/api/auth/register', { data: { name: 'Legacy owner', email, password } })).json()).data
+  const auth = (await (await page.request.post('/api/auth/register', { data: { name: 'Legacy owner', email, password, termsAccepted: true, privacyAccepted: true, forumRulesAccepted: true } })).json()).data
   const headers = { Authorization: `Bearer ${auth.token}` }
   // Older communities have only a composed location, without a province column.
   const created = await page.request.post('/api/communities', { headers, data: { name: 'Comunidad anterior', responsible: 'Legacy owner', location: 'Napo', description: '' } })

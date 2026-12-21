@@ -30,6 +30,8 @@ export function mapBackendActivity(b: BackendActivity): GardenActivity {
       photoIds: photoUrls.map((_, i) => `${b.id}-photo-${i}`),
       photos: photoUrls,
       details: detailsObj,
+      hoursWorked: (b as { hoursWorked?: number | null }).hoursWorked ?? detailsObj.hoursWorked ?? null,
+      lunarPhase: (b as { lunarPhase?: string | null }).lunarPhase ?? detailsObj.lunarLabel ?? null,
       createdAt: b.createdAt,
       validation: 'local-v1',
       voidedAt: b.voidedAt ?? undefined,

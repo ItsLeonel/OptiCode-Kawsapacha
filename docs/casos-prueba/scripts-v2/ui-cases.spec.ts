@@ -55,6 +55,9 @@ async function registerAccount(page: Page, name: string, email: string) {
   await page.getByLabel('Correo electrónico').fill(email)
   await page.getByLabel('Contraseña', { exact: true }).fill(PASS)
   await page.getByLabel('Confirmar contraseña').fill(PASS)
+  await page.locator('input[name="termsAccepted"]').check()
+  await page.locator('input[name="privacyAccepted"]').check()
+  await page.locator('input[name="forumRulesAccepted"]').check()
   await page.getByRole('button', { name: 'Crear mi cuenta' }).click()
 }
 async function login(page: Page, email: string, password = PASS) {

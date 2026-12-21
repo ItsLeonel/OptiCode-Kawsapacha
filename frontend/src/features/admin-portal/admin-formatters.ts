@@ -18,10 +18,15 @@ export const ACTIVITY_TYPE_MAP: Record<string, { label: string; icon: string }> 
   fertilizing: { label: 'Abonado orgánico', icon: '🌾' },
   weeding: { label: 'Limpieza y mantenimiento', icon: '🍃' },
   hilling: { label: 'Aporque', icon: '🪴' },
+  plant_bath: { label: 'Baño de las plantas', icon: '🫧' },
   harvest: { label: 'Cosecha', icon: '🌿' },
   sowing: { label: 'Siembra', icon: '🌱' },
   replanting: { label: 'Trasplante o resiembra', icon: '🔄' },
   observation: { label: 'Observación botánica', icon: '📷' },
+  sowing_ritual: { label: 'Ritual de siembra', icon: '🌅' },
+  gratitude_ritual: { label: 'Ritual de gratitud', icon: '🌞' },
+  signage: { label: 'Señalética medicinal', icon: '🏷️' },
+  postharvest: { label: 'Poscosecha y conservación', icon: '📦' },
 }
 
 export function formatActivityType(type: string): string {

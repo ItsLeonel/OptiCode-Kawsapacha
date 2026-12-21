@@ -27,7 +27,16 @@ const code = (r) => r.body?.code ?? r.body?.error?.code ?? r.body?.errorCode ?? 
 const short = (r) => `HTTP ${r.status}${code(r) ? ' ' + code(r) : ''}${r.body?.message ? ' «' + r.body.message + '»' : ''}`
 
 async function register(name, email) {
-  const r = await call('POST', '/auth/register', { json: { name, email, password: 'Prueba2026' } })
+  const r = await call('POST', '/auth/register', {
+    json: {
+      name,
+      email,
+      password: 'Prueba2026',
+      termsAccepted: true,
+      privacyAccepted: true,
+      forumRulesAccepted: true,
+    },
+  })
   return { r, token: r.body?.data?.token, user: r.body?.data?.user }
 }
 async function login(email, password) {

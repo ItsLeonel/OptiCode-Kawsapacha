@@ -2,6 +2,7 @@
 import type { Response } from 'express'
 import type { AuthRequest } from '../../../shared/types/index'
 import { ok, fail } from '../../../shared/utils/response'
+import { removeUploadedFileSafe, verifyDiskImageMagicBytes } from '../../../shared/middlewares/upload.middleware'
 import {
   createGardenActivity,
   listGardenActivities,
@@ -13,17 +14,28 @@ import {
 export async function createActivity(req: AuthRequest, res: Response): Promise<void> {
   const userId = req.user?.userId
   if (!userId) {
+    await removeUploadedFileSafe(req.file?.path)
     fail(res, 'UNAUTHORIZED', 'Usuario no autenticado.', 401)
     return
   }
 
   const gardenId = req.params.gardenId as string
   if (!gardenId) {
+    await removeUploadedFileSafe(req.file?.path)
     fail(res, 'MISSING_GARDEN_ID', 'Se requiere el parámetro gardenId.', 400)
     return
   }
 
   try {
+    if (req.file) {
+      const validImage = await verifyDiskImageMagicBytes(req.file.path, req.file.mimetype)
+      if (!validImage) {
+        await removeUploadedFileSafe(req.file.path)
+        fail(res, 'INVALID_FILE_TYPE', 'El archivo enviado no es una imagen JPG, PNG o WebP válida.', 400)
+        return
+      }
+    }
+
     let details: Record<string, unknown> = {}
     if (typeof req.body.details === 'string') {
       try {
@@ -38,6 +50,11 @@ export async function createActivity(req: AuthRequest, res: Response): Promise<v
     const plotIndex = req.body.plotIndex !== undefined && req.body.plotIndex !== ''
       ? Number(req.body.plotIndex)
       : null
+
+    const hoursWorked =
+      req.body.hoursWorked !== undefined && req.body.hoursWorked !== ''
+        ? Number(req.body.hoursWorked)
+        : undefined
 
     const evidenceFile = req.file
       ? {
@@ -58,9 +75,14 @@ export async function createActivity(req: AuthRequest, res: Response): Promise<v
       plotIndex,
       notes: req.body.notes || '',
       details,
+      hoursWorked,
       clientActivityId: req.body.clientActivityId || null,
       evidenceFile,
     })
+
+    if (result.isDuplicate && req.file?.path) {
+      await removeUploadedFileSafe(req.file.path)
+    }
 
     const status = result.isDuplicate ? 200 : 201
     const message = result.isDuplicate
@@ -69,6 +91,7 @@ export async function createActivity(req: AuthRequest, res: Response): Promise<v
 
     ok(res, result, message, status)
   } catch (err: unknown) {
+    await removeUploadedFileSafe(req.file?.path)
     const errCode = (err as { code?: string })?.code
     const status = errCode === 'ACTIVITY_ID_CONFLICT' ? 409 : ['COMMUNITY_NOT_APPROVED', 'PLANT_NOT_APPROVED', 'FORBIDDEN'].includes(errCode || '') ? 403 : 400
     const message = err instanceof Error ? err.message : 'Error al registrar la actividad.'

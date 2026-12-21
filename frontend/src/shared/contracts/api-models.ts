@@ -2,7 +2,15 @@ import type { GardenFeatures } from './garden-features'
 
 /** DTOs de transporte independientes de las pantallas. Sus campos reflejan contratos API V1. */
 export type AuthSubmission =
-  | { mode: 'register'; name: string; email: string; password: string }
+  | {
+      mode: 'register'
+      name: string
+      email: string
+      password: string
+      termsAccepted?: boolean
+      privacyAccepted?: boolean
+      forumRulesAccepted?: boolean
+    }
   | { mode: 'login'; email: string; password: string }
 
 export type Community = {

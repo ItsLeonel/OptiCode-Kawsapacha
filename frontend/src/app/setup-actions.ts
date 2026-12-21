@@ -31,7 +31,9 @@ export function createGardenSetupActions({user, activeCommunityId, communityReco
   async function saveCommunity(next: Community) {
     if (user) {
       try {
-        const targetId = (next as any).id || activeCommunityId || (communityRecord as any)?.id
+        // Solo editar cuando el formulario entrega un id explícito; si no, es creación
+        // (evita sobrescribir con PUT la comunidad ajena en la que el usuario es PARTICIPANTE).
+        const targetId = (next as any).id
         let savedCommunity: Community & { id: string }
         const isEditing = Boolean(targetId)
 
@@ -41,7 +43,8 @@ export function createGardenSetupActions({user, activeCommunityId, communityReco
         } else {
           savedCommunity = await communityApi.create(next)
           setActiveCommunityId(savedCommunity.id)
-          setNotice('¡Comunidad guardada con éxito en la base de datos!')
+          await loadGardenForCommunity(savedCommunity.id)
+          setNotice('¡Comunidad creada con éxito!')
         }
 
         setBackendCommunity(savedCommunity)

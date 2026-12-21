@@ -19,6 +19,7 @@ export const ACTIVITY_TYPES = {
   watering: 'Riego',
   fertilizing: 'Abonado',
   hilling: 'Aporque',
+  plant_bath: 'Baño de las plantas',
   observation: 'Seguimiento del crecimiento',
   harvest: 'Cosecha',
   sowing_ritual: 'Ritual de siembra',
@@ -35,11 +36,14 @@ export type ActivityDetails = {
   sowingMethod?: SowingMethod; harvestedPart?: HarvestPart; traditionalTemperature?: 'hot' | 'cold' | 'unknown'
   sourceHarvestId?: string; postharvestStep?: PostHarvestStep; batchCode?: string; packageDate?: string; expiryDate?: string
   storagePlace?: string; storageLabel?: string
+  hoursWorked?: number; lunarStage?: 'dark' | 'waxing' | 'full' | 'waning'; lunarLabel?: string
+  ancestralPractice?: string; bathPreparation?: string
 }
 export type GardenActivity = {
   id: string; gardenId: string; type: ActivityType; date: string; responsible: string; target: ActivityTarget
   notes: string; photoIds: string[]; photos?: string[]; details: ActivityDetails; createdAt: string
   validation: 'local-v1'; voidedAt?: string; voidReason?: string
+  hoursWorked?: number | null; lunarPhase?: string | null
   reviewStatus?: string; reviewedById?: string; reviewReason?: string; reviewedAt?: string
   /** Enlaces únicos a registros SQLite: permiten evitar actividades duplicadas en Bitácora. */
   careLogId?: string | null; harvestRecordId?: string | null
@@ -74,7 +78,7 @@ export function validateActivity(activity: GardenActivity, plants: readonly Gard
   if (plant && activity.type === 'preparation') {
     return `El Espacio ${plant.plot + 1} ya está ocupado por «${plant.name}».`
   }
-  if (['sowing', 'hilling', 'observation', 'harvest', 'signage'].includes(activity.type) && !plant) return 'Esta actividad requiere una planta registrada. Primero registra la planta en el espacio correspondiente.'
+  if (['sowing', 'hilling', 'plant_bath', 'observation', 'harvest', 'signage'].includes(activity.type) && !plant) return 'Esta actividad requiere una planta registrada. Primero registra la planta en el espacio correspondiente.'
   if (plant?.plantedOn && activity.date < plant.plantedOn) return 'La actividad no puede ser anterior a la siembra registrada.'
   if (activity.type === 'sowing' && plant?.plantedOn && plant.plantedOn !== activity.date) return 'La fecha debe coincidir con la siembra de la ficha. Corrige la ficha si es necesario.'
   const detail = activity.details
@@ -93,6 +97,12 @@ export function validateActivity(activity: GardenActivity, plants: readonly Gard
   if (activity.type === 'postharvest') {
     const invalidPostharvest = validatePostharvest(activity, events)
     if (invalidPostharvest) return invalidPostharvest
+  }
+  if (detail.hoursWorked !== undefined && (!Number.isFinite(detail.hoursWorked) || detail.hoursWorked < 0.25 || detail.hoursWorked > 16)) {
+    return 'Las horas trabajadas deben estar entre 0.25 y 16 horas por actividad.'
+  }
+  if (detail.ancestralPractice && detail.ancestralPractice.length > 300) {
+    return 'El saber ancestral aplicado debe tener máximo 300 caracteres.'
   }
   for (const value of [detail.quantity, detail.heightCm]) if (value !== undefined && (!Number.isFinite(value) || value < 0 || value > 1000000)) return 'Revisa las cantidades y medidas registradas.'
   if (detail.quantity !== undefined && detail.quantity === 0) return 'La cantidad debe ser mayor que cero.'

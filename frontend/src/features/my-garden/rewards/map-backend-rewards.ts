@@ -49,5 +49,7 @@ export function toAuthoritativeRewards(summary: RewardsSummary): AuthoritativeRe
           rewardSeeds: (match as any)?.rewardPoints ?? 20,
         }
       }),
+      challenges: summary.challenges ?? [],
+      stats: summary.stats,
     }
   }

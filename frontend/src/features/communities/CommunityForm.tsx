@@ -169,8 +169,9 @@ export default function CommunityForm({ community, acceptedMembersCount, onSave,
             inviteStatus: member.inviteStatus,
           })),
       })
-    } catch {
-      setSaveError('No se pudo guardar la comunidad. Tus datos siguen aquí; vuelve a intentarlo.')
+    } catch (err: unknown) {
+      const detail = err instanceof Error && err.message.trim() ? ` ${err.message}` : ''
+      setSaveError(`No se pudo guardar la comunidad.${detail} Tus datos siguen aquí; vuelve a intentarlo.`)
       setSaving(false)
     }
   }
@@ -194,7 +195,7 @@ export default function CommunityForm({ community, acceptedMembersCount, onSave,
                   const newInvitations = values.members.filter(m =>
                     ['sent', 'ready_to_send'].includes(m.inviteStatus || '')
                   )
-                  const baseCount = acceptedMembersCount ?? 1
+                  const baseCount = community ? (acceptedMembersCount ?? 1) : 1
                   const totalCount = baseCount + newInvitations.length
                   return (
                     <>

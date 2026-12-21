@@ -48,8 +48,14 @@ export function createCommunityService(
    comm.members.some(m=>m.userId===viewerUserId&&m.status==='ACCEPTED')
 
   if(!isPrivileged) {
-   // Privacidad geográfica: las coordenadas exactas son solo de miembros acreditados.
-   return {...comm,gardens:comm.gardens.map(g=>({...g,latitude:null,longitude:null}))}
+   // Privacidad geográfica y de contacto: coordenadas exactas y correos son solo de miembros acreditados.
+   const sanitizedMembers=comm.members.map(member=>{
+    const withUser=member as typeof member & {user?:{id:string;name:string;email?:string}}
+    if(!withUser.user) return member
+    const {email:_omitted,...publicUser}=withUser.user
+    return {...withUser,user:publicUser}
+   })
+   return {...comm,members:sanitizedMembers,gardens:comm.gardens.map(g=>({...g,latitude:null,longitude:null}))}
   }
   return comm
  }

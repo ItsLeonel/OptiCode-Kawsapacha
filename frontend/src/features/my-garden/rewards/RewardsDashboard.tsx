@@ -51,6 +51,25 @@ export default function RewardsDashboard({ journal, region, authenticated, offic
   const next = isServer ? official?.nextLevel : local?.nextLevel
   const percent = isServer ? official?.progressPercent : local?.progressPercent
   const remaining = isServer ? official?.remaining : local?.remaining
+  const validLocalActivities = isVisitor
+    ? journal.activities.filter(a => a.gardenId === journal.gardenId && a.validation === 'local-v1' && !a.voidedAt)
+    : []
+  const localByType: Record<string, number> = {}
+  for (const act of validLocalActivities) localByType[act.type] = (localByType[act.type] ?? 0) + 1
+  const completedActivitiesTotal = isServer
+    ? (official?.stats?.completedActivitiesTotal ?? 0)
+    : (local?.completedActivitiesTotal ?? validLocalActivities.length)
+  const totalHoursWorked = isServer
+    ? (official?.stats?.totalHoursWorked ?? 0)
+    : (local?.totalHoursWorked ?? 0)
+  const challenges = isServer
+    ? (official?.challenges ?? [])
+    : [
+        { code: 'challenge-bath', title: 'Sanidad herbal ancestral', description: 'Registra 2 baños de las plantas válidos.', icon: '🫧', currentValue: Math.min(2, localByType['plant_bath'] ?? 0), targetValue: 2, completed: (localByType['plant_bath'] ?? 0) >= 2 },
+        { code: 'challenge-postharvest', title: 'Cosecha y conservación sabia', description: 'Documenta 3 etapas de poscosecha (limpieza, secado o empaquetado).', icon: '📦', currentValue: Math.min(3, localByType['postharvest'] ?? 0), targetValue: 3, completed: (localByType['postharvest'] ?? 0) >= 3 },
+        { code: 'challenge-hours', title: 'Minga de dedicación', description: 'Acumula 5 horas trabajadas documentadas en tu huerto.', icon: '⏱️', currentValue: Math.min(5, totalHoursWorked), targetValue: 5, completed: totalHoursWorked >= 5 },
+        { code: 'challenge-integral', title: 'Ciclo agrícola integral', description: 'Completa al menos 5 tipos distintos de actividades válidas.', icon: '🌾', currentValue: Math.min(5, Object.keys(localByType).length), targetValue: 5, completed: Object.keys(localByType).length >= 5 },
+      ]
   const currentRegion = GARDEN_REGIONS[region] ?? GARDEN_REGIONS.sierra
   const background = { '--rv-region-background': `url("${currentRegion.background}")` } as CSSProperties
   const missionProgress = (id: RewardMissionId): AuthoritativeRewards['missions'][number] | null => {
@@ -84,6 +103,11 @@ export default function RewardsDashboard({ journal, region, authenticated, offic
         <div className="rv-summary-level"><h2>Mi nivel actual</h2><strong className="rv-level-tag">{level ?? 'Sin sincronizar'}</strong></div>
         <div className="rv-summary-next"><strong>{next ? `Siguiente: ${next}` : level === 'Maestro' ? 'Nivel Maestro' : 'Siguiente nivel pendiente'}</strong><progress aria-label="Progreso al siguiente nivel" value={percent ?? 0} max={100} /><small>{remaining !== undefined ? (next ? `${remaining} semillas para ${next}` : 'Nivel máximo documentado') : 'Sin datos oficiales'}</small></div>
       </section>
+      <section className="rv-surface rv-stats-strip" aria-label="Actividades completadas y horas trabajadas" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '12px', padding: '14px 18px', marginTop: '14px' }}>
+        <div><small style={{ display: 'block', color: '#5c4b2d', fontWeight: 600 }}>Actividades completadas</small><strong style={{ fontSize: '1.35rem', color: '#1b4d27' }}>{completedActivitiesTotal}</strong></div>
+        <div><small style={{ display: 'block', color: '#5c4b2d', fontWeight: 600 }}>Horas trabajadas documentadas</small><strong style={{ fontSize: '1.35rem', color: '#1b4d27' }}>{totalHoursWorked} h</strong></div>
+        <div><small style={{ display: 'block', color: '#5c4b2d', fontWeight: 600 }}>Retos completados</small><strong style={{ fontSize: '1.35rem', color: '#1b4d27' }}>{challenges.filter(c => c.completed).length} / {challenges.length}</strong></div>
+      </section>
       <div className="rv-main-grid">
         <section className="rv-surface rv-panel rv-badges" aria-labelledby="rv-badges-heading">
           <h2 id="rv-badges-heading" className="rv-plank"><span aria-hidden="true">✺</span> Mis insignias</h2>
@@ -113,6 +137,22 @@ export default function RewardsDashboard({ journal, region, authenticated, offic
           {showAllMissions && <p className="rv-extra-detail">Todas las insignias y misiones verdes se acreditan únicamente cuando el MSP aprueba tus evidencias registradas. Registrar una actividad no garantiza automáticamente puntos.</p>}
         </section>
       </div>
+      <section className="rv-surface rv-panel rv-challenges-v2" aria-labelledby="rv-challenges-heading" style={{ marginTop: '16px' }}>
+        <h2 id="rv-challenges-heading" className="rv-plank"><span aria-hidden="true">🏆</span> Retos agroecológicos</h2>
+        <div className="rv-mission-list">
+          {challenges.map(ch => {
+            const pct = Math.min(100, Math.round((ch.currentValue / Math.max(1, ch.targetValue)) * 100))
+            return (
+              <div className="rv-mission" key={ch.code} role="group" aria-label={ch.title}>
+                <span aria-hidden="true" style={{ fontSize: '1.8rem', textAlign: 'center' }}>{ch.icon}</span>
+                <span className="rv-mission-body"><strong>{ch.title}</strong><small>{ch.description}</small></span>
+                <span className="rv-mission-score"><b>{ch.currentValue} / {ch.targetValue}</b><span className="rv-meter"><span style={{ width: `${pct}%` }}/></span></span>
+                <span className="rv-mission-reward">{ch.completed ? '✓ Completado' : 'En progreso'}</span>
+              </div>
+            )
+          })}
+        </div>
+      </section>
       <section className="rv-trajectory">
         <button className="rv-trajectory-head" type="button" aria-expanded={showTrajectory} aria-controls="rv-trajectory-content" onClick={() => setShowTrajectory(value => !value)}><strong><span aria-hidden="true">▥</span> Mi trayectoria</strong><span>Toca para ver tu ruta de niveles</span><span className={`rv-trajectory-chevron${showTrajectory ? ' is-open' : ''}`} aria-hidden="true">⌄</span></button>
         {showTrajectory && <div id="rv-trajectory-content" className="rv-trajectory-content">

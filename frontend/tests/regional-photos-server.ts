@@ -19,6 +19,6 @@ export default async function setup() {
     await frontend.close()
     backend.closeAllConnections()
     await new Promise<void>(resolve => backend.close(resolve))
-    await require('../../backend/dist/config/prisma').prisma.$disconnect()
+    await require('../../backend/dist/infrastructure/database/prisma').prisma.$disconnect()
   }
 }

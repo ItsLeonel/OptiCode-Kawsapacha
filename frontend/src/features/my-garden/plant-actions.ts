@@ -92,7 +92,7 @@ export function createPlantActions({plantApi, resolveMediaUrl, user, activeGarde
         goto('Inicio')
         return { ok: true }
       } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : 'Error al registrar la planta en el servidor.'
+        const msg = err instanceof Error ? err.message : 'Error al registrar la planta.'
         return { ok: false, error: msg }
       }
     }
@@ -225,7 +225,7 @@ export function createPlantActions({plantApi, resolveMediaUrl, user, activeGarde
       }
       setEditingId(null)
       setDetailId(editingPlant.id)
-      setNotice('Observación, estado y evidencias guardadas en el servidor.')
+      setNotice('Observación, estado y evidencias guardadas.')
       return
     }
 
@@ -253,7 +253,8 @@ export function createPlantActions({plantApi, resolveMediaUrl, user, activeGarde
   async function archivePlant() {
     if (!detail) return
     if (user) {
-      if (currentCommunityRole && currentCommunityRole !== 'RESPONSABLE') {
+      const isCommunityCreator = Boolean((communityRecord as { creatorId?: string } | null)?.creatorId === user.id)
+      if (activeCommunityId && currentCommunityRole !== 'RESPONSABLE' && !isCommunityCreator) {
         setNotice('Solo las personas con rol Responsable pueden archivar plantas y liberar parcelas.')
         return
       }
@@ -267,7 +268,7 @@ export function createPlantActions({plantApi, resolveMediaUrl, user, activeGarde
       )
       setServerActivityRevision(r => r + 1)
       setDetailId(null)
-      setNotice('📦 Planta archivada en el servidor. La parcela ha quedado libre para un nuevo cultivo.')
+      setNotice('📦 Planta archivada. La parcela ha quedado libre para un nuevo cultivo.')
       return
     }
     await journal.commit({ id: recordId('archive'), type: 'plant-archive', plantId: detail.id, at: new Date().toISOString() })

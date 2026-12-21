@@ -2,6 +2,7 @@ import { useRef, useState, type KeyboardEvent } from 'react'
 import AuthForm from './AuthForm'
 import AuthIcon from './AuthIcon'
 import PlantIllustration from './PlantIllustration'
+import SourcesModal from '../../shared/components/SourcesModal'
 import { AUTH_FIELDS, type AuthMode, type AuthSubmitHandler } from './auth'
 import welcomeFlowers from '../../assets/welcome/flower-cluster.png'
 import welcomeFlag from '../../assets/welcome/woven-flag.png'
@@ -16,6 +17,7 @@ const EDUCATION = [
 export default function AuthPage({ onExploreDemo, onSubmit, onAuthenticated }: { onExploreDemo: (destination?: 'Inicio' | 'Comunidades') => void; onSubmit?: AuthSubmitHandler; onAuthenticated?: () => void }) {
   const [mode, setMode] = useState<AuthMode>('register')
   const [validFields, setValidFields] = useState(0)
+  const [showSources, setShowSources] = useState(false)
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([])
   const totalFields = AUTH_FIELDS[mode].length
   const stage = validFields === totalFields ? 2 : validFields > 0 ? 1 : 0
@@ -109,6 +111,10 @@ export default function AuthPage({ onExploreDemo, onSubmit, onAuthenticated }: {
         <li aria-current="step"><span className="auth-journey-number">2</span><div><strong>Siembra</strong><small>Crea tu cuenta</small></div></li>
         <li><span className="auth-journey-number">3</span><div><strong>Cultiva</strong><small>Explora tu jardín</small></div></li></ol>
       <span className="auth-journey-signature">Hecho para crecer en comunidad · Ecuador</span>
+      <button type="button" className="kp-sources-trigger" onClick={() => setShowSources(true)}>
+        📚 Fuentes de información
+      </button>
     </footer>
+    {showSources && <SourcesModal onClose={() => setShowSources(false)}/>}
   </main>
 }

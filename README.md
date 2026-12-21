@@ -1,128 +1,140 @@
-# 🌱 Kawsapacha — Mi Huerto Vivo
+# 🌱 Kawsapacha — Mi Huerto Vivo (Versión 2)
 
-### Cultivamos en la tierra. Hacemos visible cada historia.
+Aplicación web educativa y gamificada para acompañar la creación, cuidado y documentación de **huertos medicinales comunitarios en Ecuador**, desarrollada por **OptiCode** (ISWD652 Calidad de Software — Escuela Politécnica Nacional).
 
-**Kawsapacha** es una aplicación web educativa e interactiva para acompañar la creación y el cuidado de **huertos medicinales comunitarios en Ecuador**. Conecta lo que sucede en un huerto real con un jardín virtual, permitiendo registrar plantas, fotografías, actividades y su evolución.
-
-Desarrollado por **OptiCode**, como proyecto académico de **Calidad de Software de la Escuela Politécnica Nacional (EPN)**.
-
-> **Nuestra idea:** que cuidar y documentar un huerto medicinal sea una experiencia sencilla, visual, participativa y motivadora.
+> **Aviso académico:** Kawsapacha es un proyecto académico, no una plataforma oficial del Ministerio de Salud Pública del Ecuador. La información medicinal, ancestral y lunar tiene fines educativos y no sustituye atención médica profesional.
 
 ---
 
-## 🌿 ¿Qué problema buscamos resolver?
+## 📁 Estructura del repositorio
 
-En una comunidad, el trabajo de sembrar, regar, cuidar y cosechar puede quedar repartido entre cuadernos, fotografías y recuerdos. Así resulta difícil consultar qué se hizo, cómo evoluciona cada planta y qué personas participan.
+```text
+OptiCode-Kawsapacha/
+├── backend/                  # API REST Express + TypeScript + Prisma + SQLite (19 dominios TS)
+│   ├── prisma/               # schema.prisma, 10 migraciones aditivas, seed.ts (30 especies + 7 retos)
+│   ├── src/
+│   │   ├── app.ts            # Express, Helmet, CORS, /uploads endurecido y /api/health
+│   │   ├── app/router.ts     # Composición HTTP de módulos
+│   │   ├── modules/          # auth, communities, gardens, plants, activities, harvest, forum, ranking...
+│   │   └── shared/           # Middlewares (JWT, RBAC, rate limit, magic bytes, error handler)
+│   └── tests/                # Pruebas unitarias, de contrato API e integración SQLite
+├── frontend/                 # SPA React 19 + TypeScript + Vite 7 + Phaser 3.90 + Leaflet
+│   ├── src/
+│   │   ├── app/              # Navegación, sesión y coordinación
+│   │   ├── features/         # Funcionalidades aisladas (0 imports feature -> feature)
+│   │   └── shared/           # API client, contratos, geo, textos legales, SourcesModal, EcuadorGardensMap
+│   └── tests/                # Pruebas unitarias (Playwright) y E2E
+├── deploy/                   # Dockerfiles (API + Caddy) y .env.compose.example
+├── tools/                    # Validadores estáticos de arquitectura, fachadas y snapshot SQLite
+├── docs/                     # Documentación Versión 1 (preservada intacta)
+│   └── v2/                   # Documentación completa Versión 2 (ISO/IEC 25010:2023, HUs, DER, QA, despliegue)
+├── .github/workflows/        # CI: backend, frontend, regresión crítica E2E y Docker
+└── compose.yaml              # Despliegue reproducible con Caddy + HTTPS + volúmenes persistentes
+```
 
-**Kawsapacha reúne ese seguimiento en un mismo lugar** y lo presenta de una manera accesible, combinando el registro de información con una experiencia inspirada en los videojuegos.
-
-## ✨ ¿Qué puedes hacer con Kawsapacha?
-
-| Funcionalidad | ¿Para qué sirve? |
-| --- | --- |
-| 👥 **Comunidades** | Crear y administrar comunidades de cultivo y sus integrantes. |
-| 🏡 **Mi Huerto** | Registrar un huerto real, su ubicación y características de cultivo. |
-| 🎮 **Mi Jardín Vivo** | Visualizar el huerto en un escenario interactivo con seis parcelas. |
-| 📸 **Registro de plantas** | Asociar cada cultivo a una especie, una parcela y fotografías reales. |
-| 🌱 **Pasaporte Vivo** | Consultar la información, las evidencias y la etapa observada de cada planta. |
-| 📖 **Bitácora Viva** | Documentar actividades y consultar el historial de cuidados del cultivo. |
-| 🌙 **Calendario y catálogo medicinal** | Consultar especies e información educativa sobre el cultivo y el calendario lunar. |
-| 🏅 **Mi Camino Verde** | Incentivar la participación mediante puntos, misiones y recompensas. |
-| 🛡️ **Gestión institucional** | Ofrecer funciones de revisión y administración según los permisos del sistema. |
-
-## 🕹️ ¿Por qué tiene una apariencia de videojuego?
-
-Porque **Kawsapacha no quiere que el cuidado de un huerto se convierta únicamente en llenar formularios**.
-
-Su jardín virtual muestra paisajes inspirados en las cuatro regiones naturales del Ecuador: **Costa, Sierra, Amazonía y Galápagos**. Además, contempla distintas formas de cultivar: **en tierra, macetas, vertical y colgante**.
-
-Las parcelas, los paisajes y las recompensas ayudan a que el proceso resulte más comprensible y atractivo. **Las actividades siguen correspondiendo a un cultivo real**: el entorno gráfico es una forma de representarlas, no un juego de agricultura ficticia.
-
-## 📷 Conoce el proyecto
-
-| Mi Jardín Vivo | Pasaporte Vivo |
-| :---: | :---: |
-| ![Captura del jardín virtual en Costa](docs/diseno/evidencias-diseno/04-jardin-costa-desktop.png) | ![Captura del Pasaporte Vivo de una planta](docs/diseno/evidencias-diseno/06-pasaporte-vivo-desktop.png) |
-| Escenario de cultivo interactivo | Información y seguimiento de una planta registrada |
-
-*Capturas de una versión de trabajo del proyecto. La apariencia puede cambiar conforme evoluciona el producto.*
-
-## 🔄 ¿Cómo funciona?
-
-1. **Crea una cuenta** y, si corresponde, registra tu comunidad.
-2. **Registra tu huerto real:** ubicación, modalidad y características del terreno.
-3. **Entra a Mi Jardín Vivo** y selecciona uno de sus espacios de cultivo.
-4. **Registra una planta** con su especie, fotografía y observaciones.
-5. **Documenta sus cuidados** y consulta su evolución desde el Pasaporte Vivo, la Bitácora y las actividades del jardín.
-
-### Un espejo digital del huerto real
-
-El **Espejo Digital Evolutivo** vincula los registros de una planta real con su representación visual. Cuando una persona añade nuevas fotografías y observaciones, el sistema puede reflejar la etapa documentada del cultivo y conservar su historial.
-
-**Importante:** Kawsapacha no identifica automáticamente las especies ni diagnostica el estado de una planta mediante inteligencia artificial. La especie y las observaciones son registradas por la persona usuaria.
-
-## 💚 ¿A quién está dirigido?
-
-A comunidades barriales, familias, grupos de cultivo, iniciativas educativas y personas interesadas en registrar y acompañar el cuidado de huertos medicinales.
-
-También contempla perfiles institucionales para revisar información y actividades, de acuerdo con los permisos establecidos en el software.
-
-## 🚀 Estado del proyecto
-
-Kawsapacha cuenta con una base funcional de gestión de cuentas, comunidades, huertos, plantas, fotografías, jardín interactivo, actividades y seguimiento del cultivo. **Es un proyecto académico en evolución**, por lo que algunas funciones y validaciones siguen en desarrollo.
-
-Entre las ampliaciones previstas están el **foro comunitario**, los **eventos**, el **ranking entre comunidades** y otras herramientas de participación. No se presentan aquí como funcionalidades terminadas.
-
-**Acceso:** este repositorio contiene el código y la documentación. La disponibilidad de una instancia pública debe confirmarse con el equipo; no se incluye una URL de producción sin verificarla.
-
-## 🛠️ ¿Cómo está construido?
-
-El proyecto combina una interfaz web con un jardín 2D interactivo y un backend que guarda los datos registrados.
-
-| Área | Tecnologías principales |
-| --- | --- |
-| Interfaz web | React, TypeScript y Vite |
-| Jardín interactivo | Phaser 3 |
-| Servidor y API | Node.js, Express y TypeScript |
-| Persistencia | Prisma ORM y SQLite |
-| Pruebas | Playwright y GitHub Actions |
-| Preparación de despliegue | Docker y Caddy |
-
-La organización del código sigue un **monolito modular con principios de Clean Architecture**, para separar responsabilidades y facilitar el mantenimiento.
-
-### Para desarrolladores
-
-- [Iniciar el frontend](frontend/README.md)
-- [Configurar y ejecutar el backend](backend/README.md)
-- [Arquitectura y módulos](docs/architecture/README.md)
-- [Instrucciones de despliegue Docker/HTTPS](docs/arquitectura/despliegue-docker-https.md)
-
-## 📚 Documentación del proyecto
-
-La documentación de análisis, diseño y calidad está disponible para quienes quieran conocer cómo se desarrolló Kawsapacha:
-
-- [Historias de usuario y requisitos](docs/historias-usuario/historias-usuario-v1.md)
-- [Alcance de la primera versión](docs/analisis/alcance-v1.md)
-- [Diseño y evidencias visuales](docs/diseno/entrega-ui-ux-v1.md)
-- [Casos de prueba y resultados](docs/casos-prueba/README.md)
-- [Informe del proyecto](docs/informe/informe-v1.md)
-- [Organización general de la documentación](docs/README.md)
-
-## 👨‍💻 Equipo OptiCode
-
-Proyecto desarrollado en la **Escuela Politécnica Nacional**:
-
-- **Leonel Morales:** dirección del proyecto y desarrollo frontend.
-- **Ronny Veloz:** backend, base de datos y arquitectura.
-- **Dylan Maldonado:** diseño y experiencia de usuario.
-- **Leonardo Lugmaña:** análisis de requisitos y documentación.
-- **Santiago Guamán:** aseguramiento de calidad y despliegue.
-
-## ℹ️ Nota de uso
-
-Kawsapacha es un **proyecto académico**, no una plataforma oficial del Ministerio de Salud Pública del Ecuador. Toma como referencia información educativa y lineamientos relacionados con huertos medicinales; **no reemplaza el asesoramiento profesional de salud** ni debe interpretarse como prescripción médica.
+## ✨ Novedades principales de la Versión 2
+- **Ecosistema comunitario completo (PR #83):** foro con moderación y escalamiento MSP, ranking nacional/provincial, saberes ancestrales y recursos educativos MSP, experiencias con fotos privadas, eventos locales/MSP, perfiles y talentos certificados, directorio, huertos compartidos y muro.
+- **Consentimientos obligatorios al registrarse:** términos y condiciones, política de uso de datos personales y reglas del foro con modales de lectura, validación cliente/servidor y trazabilidad (`*AcceptedAt`, `*Version`) en SQLite.
+- **Actividad «Baño de las plantas» (`plant_bath`):** integrada en Bitácora, calendario lunar (`Wañuk Killa`), recompensas (+8 Semillas) y auditoría/reversión MSP no bloqueante.
+- **Trazabilidad lunar y ancestral:** registro de `lunarPhase` orientativa y campo opcional `ancestralPractice`.
+- **Gamificación ampliada:** horas trabajadas (`hoursWorked`, `0.25–16 h`), conteo/desglose de actividades completadas y 4 retos agroecológicos basados en `MissionDefinition`.
+- **Bodega comunitaria completa:** 5 categorías (`TOOL`, `IMPLEMENT`, `SEED`, `FERTILIZER`, `SUPPLY`), validación con mensajes por campo, roles comunitarios unificados (`RESPONSABLE` y `PARTICIPANTE`) y confirmación accesible (`role="alertdialog"`).
+- **Mapa del Ecuador con huertos registrados:** `GET /api/gardens-map` (coordenadas aproximadas sin PII) + `EcuadorGardensMap` con filtros por región, provincia y modalidad.
+- **Fuentes de información consolidadas:** `SourcesModal` accesible desde bienvenida y comunidad.
+- **Calidad ISO/IEC 25010:2023:** revisión de las 9 características y 40 subcaracterísticas, rate limiting (`429`), *magic bytes* + UUID en subidas, limpieza de huérfanos, cabeceras `nosniff`/`CSP: none` en `/uploads`, privacidad en `GET /api/communities/:id`, CORS estricto en producción y `/api/health` con monitoreo real de BD y almacenamiento.
 
 ---
 
-**🌱 Kawsapacha — Mi Huerto Vivo**  
-*Cada planta tiene una historia. Hagamos que su crecimiento se pueda compartir.*
+## 🛠️ Guía rápida para desarrolladores
+
+### Requisitos
+- **Node.js** 20.19+ o 22.12+ (compatible con v24/v26) y `npm`.
+- **Docker Engine + Compose v2** (opcional, para despliegue reproducible).
+- En Windows PowerShell, si la política de ejecución bloquea `npm`, usa `npm.cmd` / `npx.cmd`.
+
+### 1. Configurar y levantar el Backend (`http://localhost:3000`)
+
+```bash
+cd backend
+npm ci
+cp .env.example .env   # PowerShell: Copy-Item .env.example .env
+# Edita backend/.env y asigna un JWT_SECRET aleatorio y único
+
+npx prisma generate
+npx prisma migrate deploy
+npm run prisma:seed    # Sincroniza 30 especies + 7 definiciones de misiones/retos
+npm run dev
+```
+
+Verificar salud del servidor: `GET http://localhost:3000/api/health` (devuelve `status: "ok"`, `db: "connected"` y `storage: "accessible"`).
+
+### 2. Configurar y levantar el Frontend (`http://localhost:5173`)
+
+```bash
+cd frontend
+npm ci
+npm run dev
+```
+
+Vite redirige automáticamente `/api` y `/uploads` al backend (`http://localhost:3000`, configurable con `KAWSAPACHA_API_TARGET`).
+
+### 3. Comandos de calidad, arquitectura y pruebas
+
+**Desde la raíz del repositorio:**
+```bash
+node tools/check-frontend-architecture.cjs   # Reglas de capas frontend (0 imports feature -> feature)
+node tools/check-legacy-facades.cjs          # Consumidores de fachadas heredadas
+node backend/scripts/check-architecture.cjs  # Reglas Clean Architecture backend (0 ciclos)
+node tools/verify-local-snapshot.cjs --db backend/prisma/kawsapacha.db --uploads backend/uploads
+```
+
+**Backend (`cd backend`):**
+```bash
+npm run typecheck         # Verificación de tipos TypeScript
+npm run build             # Compila a dist/
+npm test                  # Build + tests unitarios, contratos API, integración V2 y PR #83
+npm run test:activities   # Suite integral: catálogo, lunar, recompensas, Bitácora y RBAC MSP
+```
+
+**Frontend (`cd frontend`):**
+```bash
+npm run typecheck         # Verificación de tipos TypeScript
+npm run build             # Build de producción en dist/
+npm run test:unit         # Pruebas unitarias (Playwright)
+npm run test:garden-poc   # Suite E2E del jardín interactivo Phaser
+npm run test:regional-photos # Suite E2E de fotos reales y API
+```
+
+### 4. Despliegue reproducible con Docker + Caddy (HTTPS)
+
+```bash
+cp deploy/.env.compose.example .env
+# Configurar SITE_ADDRESS, PUBLIC_ORIGIN, JWT_SECRET y NODE_ENV=production
+docker compose config -q
+docker compose up --build -d
+curl --fail http://localhost/api/health
+```
+
+Más detalles y checklist multidispositivo en [docs/v2/guia-despliegue-v2.md](docs/v2/guia-despliegue-v2.md).
+
+---
+
+## 📚 Documentación
+
+- **Versión 2 (Iteración 2):** [docs/v2/README.md](docs/v2/README.md)
+  - [Plan de iteración 2](docs/v2/plan-iteracion-2.md)
+  - [Requisitos de calidad ISO/IEC 25010:2023 (9 características / 40 subcaracterísticas)](docs/v2/iso-25010-2023-requisitos-calidad.md)
+  - [Historias de usuario V2](docs/v2/historias-usuario-v2.md)
+  - [Arquitectura y diseño V2](docs/v2/arquitectura-y-diseno-v2.md)
+  - [Herramientas y tecnologías V2](docs/v2/herramientas-y-tecnologias-v2.md)
+  - [Casos de prueba y resultados V2](docs/v2/casos-prueba-y-resultados-v2.md)
+  - [Guía de despliegue V2](docs/v2/guia-despliegue-v2.md)
+- **Guías de subproyectos:** [backend/README.md](backend/README.md) · [frontend/README.md](frontend/README.md)
+- **Versión 1 (preservada):** [docs/README.md](docs/README.md)
+
+## 👨‍💻 Equipo OptiCode (EPN)
+- **Leonel Morales (`ItsLeonel`):** PM y desarrollo frontend.
+- **Ronny Veloz (`Rodni15`):** Backend, base de datos y arquitectura.
+- **Dylan Maldonado (`DylanIMM`):** Diseño UI/UX.
+- **Leonardo Lugmaña (`kened-leonardo`):** Análisis de requisitos, ISO/IEC 25010 y documentación.
+- **Santiago Guamán (`TonyTiago`):** Aseguramiento de calidad (QA) y despliegue.

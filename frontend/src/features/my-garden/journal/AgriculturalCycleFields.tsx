@@ -51,6 +51,17 @@ export default function AgriculturalCycleFields({ type, date, details, events, b
       </select>
       <small>Debe estar respaldada por fuentes de la especie. No se deduce de la fotografía.</small>
     </label>}
+    {type === 'plant_bath' && <label className={field}><span>Preparado natural para el baño de las plantas</span>
+      <select disabled={busy} aria-label="Preparado para baño de plantas" value={details.bathPreparation ?? ''} onChange={e => set('bathPreparation', e.target.value || undefined)}>
+        <option value="">Selecciona o deja sin especificar</option>
+        <option value="agua-limpia">Agua limpia (lavado foliar suave)</option>
+        <option value="infusion-manzanilla">Infusión tibia/fría de manzanilla</option>
+        <option value="macerado-ortiga">Macerado de ortiga o ruda</option>
+        <option value="extracto-ajo-aji">Preparado natural de ajo / ají</option>
+        <option value="otro-ancestral">Otro preparado ancestral</option>
+      </select>
+      <small>Práctica tradicional de limpieza y cuidado foliar. Registra qué se aplicó y en qué horario (preferible sin sol intenso).</small>
+    </label>}
     {['sowing_ritual','gratitude_ritual'].includes(type) && <p className="activity-garden-storage-note">
       Registra la práctica cultural realmente realizada, sus participantes y evidencias. Se respeta la diversidad de tradiciones de la comunidad.
     </p>}

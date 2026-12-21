@@ -27,7 +27,14 @@ test('real SQLite migration, uploads, persistence and authorization', async t =>
     return data
   }
   const register = async name => {
-    const result = await call('/api/auth/register', null, { name, email: `${name}@example.test`, password: 'Testing-Photos-2026!' })
+    const result = await call('/api/auth/register', null, {
+      name,
+      email: `${name}@example.test`,
+      password: 'Testing-Photos-2026!',
+      termsAccepted: true,
+      privacyAccepted: true,
+      forumRulesAccepted: true,
+    })
     assert.equal(result.status, 201)
     return result.json.data
   }

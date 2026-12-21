@@ -23,6 +23,7 @@
   "USE /communities/:id",
   "USE /communities",
   "USE /invitations",
+  "USE /gardens-map",
   "USE /gardens",
   "USE /gardens/:gardenId/activities",
   "USE /gardens/:id/harvests",

@@ -1,0 +1,30 @@
+✔ anulación válida hace reversión transaccional y sincroniza misiones del autor (1.266418ms)
+✔ un tercero no puede anular y motivo inválido no dispara persistencia (0.462232ms)
+✔ anulación previa es idempotentemente rechazada (0.145254ms)
+✔ cosecha registra cantidad, inventario y rebrote sin tocar Prisma (1.026985ms)
+✔ se incrementa recurso previo en vez de duplicarlo (0.715726ms)
+✔ cosecha en huerto sin comunidad mantiene secuencia de búsqueda y vinculación (0.21653ms)
+✔ listado se delega por huerto y comunidad (0.159595ms)
+▶ Kawsapacha V2: consentimientos, plant_bath, horas trabajadas, retos, bodega, mapa y seguridad
+  ✔ healthcheck reporta BD y almacenamiento accesibles (31.266071ms)
+[ERROR] Expected property name or '}' in JSON at position 1 (line 1 column 2)
+  ✔ JSON malformado devuelve 400 INVALID_JSON con mensaje claro (17.090916ms)
+  ✔ registro exige los 3 consentimientos y los persiste con versión y fecha (195.410155ms)
+  ✔ plant_bath, hoursWorked, lunarPhase, retos y reversión MSP funcionan juntos (132.973852ms)
+  ✔ bodega valida 5 categorías, errores claros y 404 entre comunidades (74.498091ms)
+  ✔ GET /api/gardens-map expone ubicación aproximada y sin datos personales solo para huertos aprobados (8.068077ms)
+  ✔ privacidad en GET /api/communities/:id oculta coordenadas y correos a no miembros (14.630044ms)
+  ✔ subida de archivo falso en actividad se rechaza por magic bytes y limpia disco (81.658017ms)
+  ✔ rate limiter devuelve 429 RATE_LIMITED y Retry-After al superar el umbral (0.626835ms)
+  ✔ MSP revisa una ficha de huerto, restringe permisos y registra motivo, auditoría y aviso (91.129865ms)
+  ✔ El catálogo permite crear, editar y retirar una especie sin borrar plantas sembradas (67.416103ms)
+  ✔ Poscosecha en SQLite exige cosecha vigente, parcela, fechas, secuencia y lote (251.271399ms)
+✔ Kawsapacha V2: consentimientos, plant_bath, horas trabajadas, retos, bodega, mapa y seguridad (2159.732772ms)
+ℹ tests 20
+ℹ suites 0
+ℹ pass 20
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 2297.263672

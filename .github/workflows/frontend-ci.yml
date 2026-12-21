@@ -19,6 +19,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verificar consumidores de fachadas heredadas
         run: node tools/check-legacy-facades.cjs
+  compatibilidad-panel-admin:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, msedge]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --config playwright.config.ts tests/admin-mobile-session.spec.ts --reporter=line
+        env:
+          PLAYWRIGHT_CHANNEL: ${{ matrix.browser }}
   frontend:
     runs-on: ubuntu-latest
     defaults:
@@ -41,8 +60,8 @@ jobs:
         run: npm run test:unit
       - name: Instalar navegador para pruebas del jardín
         run: npx playwright install --with-deps chrome
-      - name: Navegación V1 - menú principal y pantalla Mis plantas
-        run: KAWSAPACHA_E2E_OFFLINE_CATALOG=1 npx playwright test --config playwright.config.ts tests/my-garden.spec.ts --grep "menú principal|Mis plantas no muestra" --reporter=line
+      - name: Navegación, accesibilidad y regiones de Mi Huerto (suite completa)
+        run: KAWSAPACHA_E2E_OFFLINE_CATALOG=1 npx playwright test --config playwright.config.ts tests/my-garden.spec.ts --reporter=line
       - name: Pasaporte Vivo V1 - acciones y navegación visual
         run: KAWSAPACHA_E2E_OFFLINE_CATALOG=1 npx playwright test --config playwright.config.ts tests/passport-ui.spec.ts --reporter=line
       - name: Actualizar planta - formulario claro y evidencia fotográfica

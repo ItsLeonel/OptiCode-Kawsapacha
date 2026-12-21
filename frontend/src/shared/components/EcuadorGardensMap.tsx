@@ -40,6 +40,7 @@ type GardenMapItem = {
   longitude: number | null
   fences: string[]
   communityName: string
+  reviewStatus?: string
   communityStatus: string | null
   plantsCount: number
   speciesNames: string[]
@@ -354,6 +355,7 @@ export default function EcuadorGardensMap() {
               >
                 <h3>🌿 {g.name}</h3>
                 <div className="egm-meta">
+                  <span>{g.reviewStatus === 'APPROVED' ? '✓ Verificado por el MSP' : 'Pendiente de verificación del MSP'}</span>
                   <span>👥 {g.communityName}</span>
                   <span>📍 {g.province}{g.canton ? `, ${g.canton}` : ''}</span>
                   <span>{KIND_LABELS[g.kind] ?? g.kind} · {g.areaM2} m²</span>

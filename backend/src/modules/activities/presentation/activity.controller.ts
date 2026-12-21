@@ -1,4 +1,5 @@
 // backend/src/modules/activities/presentation/activity.controller.ts
+import { invalidField } from '../domain/postharvest'
 import type { Response } from 'express'
 import type { AuthRequest } from '../../../shared/types/index'
 import { ok, fail } from '../../../shared/utils/response'
@@ -41,10 +42,17 @@ export async function createActivity(req: AuthRequest, res: Response): Promise<v
       try {
         details = JSON.parse(req.body.details)
       } catch {
-        details = {}
+        invalidField('details', 'Los detalles deben ser un objeto JSON válido.')
       }
     } else if (typeof req.body.details === 'object' && req.body.details !== null) {
       details = req.body.details
+    }
+
+    if (!details || typeof details !== 'object' || Array.isArray(details)) {
+      invalidField('details', 'Los detalles deben ser un objeto JSON válido.')
+    }
+    if (req.body.hoursWorked != null && !['number','string'].includes(typeof req.body.hoursWorked)) {
+      invalidField('hoursWorked', 'Indica las horas trabajadas con un número entre 0.25 y 16.')
     }
 
     const plotIndex = req.body.plotIndex !== undefined && req.body.plotIndex !== ''
@@ -95,7 +103,8 @@ export async function createActivity(req: AuthRequest, res: Response): Promise<v
     const errCode = (err as { code?: string })?.code
     const status = errCode === 'ACTIVITY_ID_CONFLICT' ? 409 : ['COMMUNITY_NOT_APPROVED', 'PLANT_NOT_APPROVED', 'FORBIDDEN'].includes(errCode || '') ? 403 : 400
     const message = err instanceof Error ? err.message : 'Error al registrar la actividad.'
-    fail(res, errCode || 'ACTIVITY_CREATE_ERROR', message, status)
+    fail(res, errCode || 'ACTIVITY_CREATE_ERROR', message, status, errCode === 'VALIDATION_ERROR'
+      ? (err as { details?: Record<string, string> }).details : undefined)
   }
 }
 

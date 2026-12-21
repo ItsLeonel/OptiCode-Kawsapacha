@@ -10,6 +10,7 @@ import ecuadorInsignia from './assets/ecuador-insignia.svg'
 import './admin-portal.css'
 import { formatAuditAction, roleLabel, formatAuditDetail } from './admin-formatters'
 import { MSP_NAV, TECH_NAV, AdminMetric, AdminPanel, ActionLink, ValueBadge, NavList, SectionHead, ServiceStatus } from './admin-ui'
+import { GardenReviews, MedicinalCatalog } from './MspManagement'
 import { MspHome, MspDetail } from './AdminMspViews'
 export { ACTIVITY_TYPE_MAP, formatActivityType, formatAuditAction, roleLabel } from './admin-formatters'
 
@@ -367,6 +368,9 @@ export default function AdminDashboard({ kind, userName, isPreview = false, onLo
           <button type="button" className="kap-primary-action" onClick={loadData}>Reintentar</button>
         </div>}
         {activeTab === 'inicio' ? isMsp ? <MspHome data={realMspData ?? mspData} setTab={setActiveTab}/> : <TechnicalHome data={realTechData ?? techData} health={health} setTab={setActiveTab} onRefresh={() => { checkHealth(); loadData(); }}/> :
+          isMsp && (activeTab === 'huertos' || activeTab === 'catalogo') ?
+            (isPreview ? <p>Inicia sesión como MSP para consultar y modificar fichas.</p> :
+              activeTab === 'huertos' ? <GardenReviews/> : <MedicinalCatalog/>) :
           isMsp ? <MspDetail tab={activeTab} data={realMspData ?? mspData} setTab={setActiveTab} onRefresh={loadData}/> : <TechnicalDetail tab={activeTab} data={realTechData ?? techData} health={health} setTab={setActiveTab} onRefresh={() => { checkHealth(); loadData(); }}/>}
         <footer className="kap-dashboard-footer"><span>Kawsapacha · Gestión y seguimiento</span><span>{isPreview ? 'Vista previa' : 'Panel administrativo'}</span></footer>
       </main>

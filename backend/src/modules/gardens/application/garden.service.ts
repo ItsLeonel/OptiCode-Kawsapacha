@@ -151,6 +151,7 @@ async function listGardensForMap(filters: { province?: string; kind?: string; li
       longitude: hasCoordinates ? Math.round((row.longitude as number) * 1000) / 1000 : null,
       fences: parseFences(row.characteristics),
       communityName: row.community?.name ?? 'Huerto comunitario',
+      reviewStatus: row.reviewStatus ?? 'PENDING',
       communityStatus: row.community?.status ?? null,
       plantsCount: row.plants.length,
       speciesNames,

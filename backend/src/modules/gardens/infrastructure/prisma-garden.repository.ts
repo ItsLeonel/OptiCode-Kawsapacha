@@ -6,7 +6,9 @@ export const prismaGardenRepository:GardenRepository={
  findLatestByCommunity(id){return prisma.realGarden.findFirst({where:{communityId:id},orderBy:{updatedAt:'desc'}})},
  findLatestByCreator(id){return prisma.realGarden.findFirst({where:{createdById:id},orderBy:{updatedAt:'desc'}})},
  findById(id){return prisma.realGarden.findUnique({where:{id}})},
- update(id,changes:GardenChanges){return prisma.realGarden.update({where:{id},data:changes})},
+ update(id,changes:GardenChanges){return prisma.realGarden.update({where:{id},data:{
+  ...changes, reviewStatus:'PENDING', reviewedById:null, reviewedAt:null, reviewReason:null,
+ }})},
  create(data:GardenNew){return prisma.realGarden.create({data})},
  listAccessible(userId,communityId){
   return prisma.realGarden.findMany({
@@ -34,6 +36,7 @@ export const prismaGardenRepository:GardenRepository={
   const limit=Math.min(500,Math.max(1,filters.limit??200))
   return prisma.realGarden.findMany({
    where:{
+    reviewStatus:'APPROVED',
     ...(filters.province?{province:filters.province}:{}),
     ...(filters.kind?{kind:filters.kind}:{}),
     OR:[
@@ -42,7 +45,7 @@ export const prismaGardenRepository:GardenRepository={
     ],
    },
    select:{
-    id:true,name:true,kind:true,areaM2:true,province:true,provinceCode:true,
+    id:true,name:true,reviewStatus:true,kind:true,areaM2:true,province:true,provinceCode:true,
     canton:true,latitude:true,longitude:true,characteristics:true,
     community:{select:{name:true,status:true}},
     plants:{

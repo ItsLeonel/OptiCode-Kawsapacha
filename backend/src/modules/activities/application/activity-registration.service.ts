@@ -1,3 +1,4 @@
+import { calendarDate, invalidField } from '../domain/postharvest'
 import type { ActivityRegistrationRepository, ActivityRegistrationServices } from './ports/activity-registration.repository'
 import { validateCareAction } from '../domain/care-validation'
 import type { CreateActivityInput } from './activity-input'
@@ -35,8 +36,10 @@ return async function createGardenActivity(input: CreateActivityInput) {
   }
 
   // 3. Validar fecha (formato y no futura considerando hora de Ecuador UTC-5)
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(performedDate)) {
-    throw new Error(`Fecha realizada inválida: "${performedDate}". Debe ser formato YYYY-MM-DD.`)
+  if (!calendarDate(performedDate)) invalidField('performedDate', 'Indica una fecha válida en formato YYYY-MM-DD.')
+  if (!['plot', 'plant', 'garden'].includes(targetKind)) invalidField('targetKind', 'Selecciona una ubicación válida.')
+  if (targetKind === 'plot' && (!Number.isInteger(plotIndex) || Number(plotIndex) < 0 || Number(plotIndex) > 5)) {
+    invalidField('plotIndex', 'Selecciona una parcela de 0 a 5.')
   }
   const todayEcuador = new Date(Date.now() - 5 * 60 * 60 * 1000).toISOString().slice(0, 10)
   const todayUtc = new Date().toISOString().slice(0, 10)
@@ -51,12 +54,9 @@ return async function createGardenActivity(input: CreateActivityInput) {
     : details.hoursWorked
   let hoursWorked: number | null = null
   if (rawHours !== undefined && rawHours !== null && rawHours !== '') {
-    const parsedHours = typeof rawHours === 'number' ? rawHours : Number(rawHours)
+    const parsedHours = typeof rawHours === 'number' || typeof rawHours === 'string' ? Number(rawHours) : NaN
     if (!Number.isFinite(parsedHours) || parsedHours < 0.25 || parsedHours > 16) {
-      throw Object.assign(
-        new Error('Las horas trabajadas deben ser un número entre 0.25 y 16 horas por actividad.'),
-        { code: 'VALIDATION_ERROR' }
-      )
+      invalidField('hoursWorked', 'Las horas trabajadas deben ser un número entre 0.25 y 16 horas por actividad.')
     }
     hoursWorked = Math.round(parsedHours * 100) / 100
     details.hoursWorked = hoursWorked
@@ -84,6 +84,13 @@ return async function createGardenActivity(input: CreateActivityInput) {
       }
       return { activity: existing, isDuplicate: true, reward: null }
     }
+  }
+
+  if (type === 'postharvest') {
+    if (typeof details.sourceHarvestId !== 'string' || !details.sourceHarvestId.trim()) {
+      invalidField('sourceHarvestId', 'Selecciona la cosecha de origen antes de registrar la poscosecha.')
+    }
+    if (targetKind !== 'plot') invalidField('targetKind', 'La etapa debe conservar la parcela de su cosecha.')
   }
 
   // 5. Validar objetivo según tipo de actividad (Espacios sembrados vs no sembrados)

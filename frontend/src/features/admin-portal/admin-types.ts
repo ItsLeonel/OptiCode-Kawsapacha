@@ -1,7 +1,7 @@
 /** Contratos visuales de Fase 4.5. Los endpoints definitivos los define el backend (#45).
  * Nunca sustituir datos sin API con valores inventados en producción. */
 export type AdminPanelKind = 'msp' | 'tecnico'
-export type AdminNavKey = 'inicio' | 'comunidades' | 'eventos' | 'recursos' | 'moderacion' | 'reportes' | 'usuarios' | 'configuracion' | 'auditoria'
+export type AdminNavKey = 'inicio' | 'huertos' | 'catalogo' | 'comunidades' | 'eventos' | 'recursos' | 'moderacion' | 'reportes' | 'usuarios' | 'configuracion' | 'auditoria'
 
 export type SystemHealth = {
   api: 'online' | 'offline' | 'unknown'

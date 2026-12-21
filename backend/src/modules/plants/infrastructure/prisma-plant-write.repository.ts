@@ -9,7 +9,7 @@ export const prismaPlantWriteRepository = {
     return prisma.cultivatedPlant.update({where:{id},data:{plotIndex:null,lifecycleStatus:'ARCHIVED',archivedAt:new Date()}})
   },
   findSpecies(id:string) {
-    return prisma.medicinalCatalog.findUnique({where:{id}})
+    return prisma.medicinalCatalog.findUnique({where:{id,retiredAt:null}})
   },
   createPlant(data:Record<string,unknown>) {
     return prisma.cultivatedPlant.create({

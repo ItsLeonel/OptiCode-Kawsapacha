@@ -5,6 +5,8 @@ import type { AdminNavKey, AdminPanelKind } from './admin-types'
 export const MSP_NAV: { key: AdminNavKey; label: string; icon: AdminIconName }[] = [
   { key: 'inicio', label: 'Resumen', icon: 'home' },
   { key: 'comunidades', label: 'Comunidades', icon: 'users' },
+  { key: 'huertos', label: 'Huertos', icon: 'map' },
+  { key: 'catalogo', label: 'Catálogo medicinal', icon: 'leaf' },
   { key: 'eventos', label: 'Eventos', icon: 'calendar' },
   { key: 'recursos', label: 'Recursos educativos', icon: 'book' },
   { key: 'moderacion', label: 'Moderación', icon: 'shield' },

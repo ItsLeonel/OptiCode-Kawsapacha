@@ -85,7 +85,10 @@ for (const width of [320, 390, 768, 1024, 1366, 1672]) {
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
     await slots(page).nth(0).focus()
     await slots(page).nth(0).press('ArrowDown')
-    await expect(slots(page).nth(3)).toBeFocused()
+    // En la modalidad vertical hay dos columnas. La flecha baja una fila.
+    await expect(slots(page).nth(2)).toBeFocused()
+    await page.keyboard.press('ArrowUp')
+    await expect(slots(page).nth(0)).toBeFocused()
     await page.keyboard.press('End')
     await expect(slots(page).nth(5)).toBeFocused()
     await page.keyboard.press('Enter')
@@ -99,18 +102,35 @@ test('todas las acciones llevan a registros, listados o progreso real; navegaci�
   await registerGround(page, '/', 'Manabí', 'pots')
   await expectReady(page)
   const actions = page.getByRole('navigation', { name: 'Acciones de tu jardín' })
-  for (const name of ['Registrar actividad', 'Registrar planta', 'Pasaporte Vivo']) {
+  for (const name of ['Registrar actividad', 'Registrar planta']) {
     await actions.getByRole('button', { name, exact: true }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await page.keyboard.press('Escape')
   }
-  for (const [name, title] of [['Bitácora', 'Mi historia'], ['Mis plantas', 'Mis plantas'], ['Progreso', 'Mi camino verde']]) {
+  for (const [name, title] of [['Bitácora', 'Bitácora Viva'], ['Mis plantas', 'Mis plantas'], ['Catálogo medicinal', 'Catálogo de plantas medicinales']]) {
     await actions.getByRole('button', { name, exact: true }).click()
     await expect(page.getByRole('heading', { name: title, exact: true, level: 1 })).toBeVisible()
     await page.goBack(); await expectReady(page)
     await page.goForward(); await expect(page.getByRole('heading', { name: title, exact: true, level: 1 })).toBeVisible()
     await navigateModule(page, 'Mi Huerto'); await expectReady(page)
   }
-  await page.getByRole('button', { name: 'Conocer mi camino', exact: false }).click()
+  // El pasaporte se abre desde una parcela sembrada, no desde un huerto vacío.
+  await canvasSlot(page, 0)
+  await page.locator('#plant-photo').setInputFiles('src/features/real-gardens/assets/en-tierra-v1.jpg')
+  await page.getByLabel('Especie medicinal').selectOption('Manzanilla')
+  await page.getByRole('button', { name: 'Añadir a mi huerto', exact: true }).click()
+  const passport = page.getByRole('dialog', { name: 'Manzanilla', exact: true })
+  await expect(passport).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(passport).toBeHidden()
+  await expectReady(page)
+  const planted = page.getByRole('button', { name: /Manzanilla.*Pasaporte Vivo/ })
+  await expect(planted).toBeEnabled()
+  await planted.focus()
+  await expect(planted).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(passport).toBeVisible()
+  await page.keyboard.press('Escape')
+  await navigateModule(page, 'Mi Camino Verde')
   await expect(page.getByRole('heading', { name: 'Mi camino verde', exact: true, level: 1 })).toBeVisible()
 })

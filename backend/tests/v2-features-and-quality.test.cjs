@@ -294,7 +294,8 @@ test('Kawsapacha V2: consentimientos, plant_bath, horas trabajadas, retos, bodeg
     })
   })
 
-  await t.test('GET /api/gardens-map expone ubicación aproximada y sin datos personales', async () => {
+  await t.test('GET /api/gardens-map expone ubicación aproximada y sin datos personales solo para huertos aprobados', async () => {
+    await prisma.realGarden.update({ where: { id: garden.id }, data: { reviewStatus: 'APPROVED' } })
     const res = await call('/api/gardens-map?province=Pichincha', null, undefined, 'GET')
     assert.equal(res.status, 200)
     assert.equal(res.json.data.total, 1)
@@ -307,6 +308,8 @@ test('Kawsapacha V2: consentimientos, plant_bath, horas trabajadas, retos, bodeg
     assert.deepEqual(item.speciesNames, ['Romero'])
     assert.equal(item.email, undefined)
     assert.equal(item.createdById, undefined)
+    // Restablece el estado para que la prueba posterior verifique el flujo MSP pendiente.
+    await prisma.realGarden.update({ where: { id: garden.id }, data: { reviewStatus: 'PENDING' } })
   })
 
   await t.test('privacidad en GET /api/communities/:id oculta coordenadas y correos a no miembros', async () => {

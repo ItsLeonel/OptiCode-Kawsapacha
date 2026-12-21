@@ -167,6 +167,12 @@ model RealGarden {
   harvests   HarvestRecord[]
   activities GardenActivity[]
 
+  reviewStatus String    @default("PENDING")
+  reviewedById String?
+  reviewReason String?
+  reviewedAt   DateTime?
+
+  @@index([reviewStatus])
   @@index([province, kind])
   @@map("real_gardens")
 }
@@ -210,6 +216,10 @@ model MedicinalCatalog {
 
   cultivatedPlants CultivatedPlant[]
 
+  retiredAt DateTime?
+  managedAt DateTime?
+
+  @@index([retiredAt])
   @@map("medicinal_catalog")
 }
 

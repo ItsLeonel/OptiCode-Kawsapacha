@@ -4,18 +4,18 @@ import { prisma } from '../../../infrastructure/database/prisma'
 export const prismaCatalogRepository = {
   async findMany(query?: string) {
     return prisma.medicinalCatalog.findMany({
-      where: query
+      where: { retiredAt: null, ...(query
         ? { OR: [
             { name: { contains: query } },
             { latinName: { contains: query } },
             { family: { contains: query } },
             { otherNames: { contains: query } },
           ] }
-        : undefined,
+        : {}) },
       orderBy: { name: 'asc' },
     })
   },
   async findById(id: string) {
-    return prisma.medicinalCatalog.findUnique({ where: { id } })
+    return prisma.medicinalCatalog.findUnique({ where: { id, retiredAt: null } })
   },
 }

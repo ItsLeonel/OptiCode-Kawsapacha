@@ -13,7 +13,7 @@ export function useSpeciesCatalog() {
     catalogApi.list()
       .then(items => {
         if (!mounted) return
-        if (items && items.length > 0) {
+        if (Array.isArray(items)) {
           setSpeciesCatalog(items.map(normalizeCatalogSpecies))
           setCatalogServerLoaded(true)
         }

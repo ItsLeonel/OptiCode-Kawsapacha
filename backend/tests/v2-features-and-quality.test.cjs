@@ -192,6 +192,7 @@ test('Kawsapacha V2: consentimientos, plant_bath, horas trabajadas, retos, bodeg
       hoursWorked: 25,
     })
     assert.equal(badHours.status, 400)
+    assert.match(badHours.json.error.details.hoursWorked, /0\.25 y 16/)
 
     const zeroHours = await call(`/api/gardens/${garden.id}/activities`, owner.token, {
       type: 'plant_bath',
@@ -201,6 +202,7 @@ test('Kawsapacha V2: consentimientos, plant_bath, horas trabajadas, retos, bodeg
       hoursWorked: 0,
     })
     assert.equal(zeroHours.status, 400)
+    assert.match(zeroHours.json.error.details.hoursWorked, /0\.25 y 16/)
 
     // Registrar baño de las plantas válido con 1.5 h
     const bathRes = await call(`/api/gardens/${garden.id}/activities`, owner.token, {
@@ -369,4 +371,95 @@ test('Kawsapacha V2: consentimientos, plant_bath, horas trabajadas, retos, bodeg
     assert.deepEqual(statuses, [200, 200, 429])
     assert.ok(retryAfter)
   })
+  const { signToken } = require('../dist/shared/utils/jwt')
+  const mspToken = signToken({ userId: mspAdmin.id, email: mspAdmin.email, role: mspAdmin.role })
+  const msp = '/api/admin/msp'
+  const read = (url, token) => call(url, token, undefined, 'GET')
+
+  await t.test('MSP revisa una ficha de huerto, restringe permisos y registra motivo, auditoría y aviso', async () => {
+    const inbox = msp + '/gardens'
+    const review = inbox + '/' + garden.id + '/review'
+    assert.equal((await read(inbox)).status, 401)
+    assert.equal((await read(inbox, owner.token)).status, 403)
+    assert.equal((await call(review, owner.token, { action: 'APPROVED' })).status, 403)
+    const pending = await read(inbox + '?status=PENDING&search=Medicinal', mspToken)
+    assert.equal(pending.status, 200)
+    assert.equal(pending.json.data.gardens[0].id, garden.id)
+    const updatedAt = pending.json.data.gardens[0].updatedAt
+    assert.equal((await call(review, mspToken, { action: 'REJECTED', reason: '  ' })).status, 400)
+    const rejected = await call(review, mspToken, { action: 'REJECTED', reason: 'Corrige la superficie', updatedAt })
+    assert.equal(rejected.status, 200)
+    assert.equal(rejected.json.data.garden.reviewedById, mspAdmin.id)
+    assert.equal((await read('/api/gardens-map')).json.data.total, 0)
+    assert.equal((await call(review, mspToken, { action: 'APPROVED', updatedAt })).status, 409)
+    const edit = await call('/api/gardens/' + garden.id, owner.token, { areaM2: 35 }, 'PUT')
+    assert.equal(edit.status, 200)
+    assert.equal(edit.json.data.garden.reviewStatus, 'PENDING')
+    assert.equal(edit.json.data.garden.reviewReason, null)
+    const approved = await call(review, mspToken, { action: 'APPROVED' })
+    assert.equal(approved.json.data.garden.reviewStatus, 'APPROVED')
+    const published = (await read('/api/gardens-map')).json.data.gardens[0]
+    assert.equal(published.reviewStatus, 'APPROVED')
+    assert.equal(published.reviewedById, undefined)
+    assert.equal(await prisma.auditLog.count({ where: { action: 'REVIEW_GARDEN', targetId: garden.id } }), 2)
+    assert.equal(await prisma.notification.count({ where: { resourceId: garden.id, userId: owner.user.id } }), 2)
+  })
+
+  await t.test('El catálogo permite crear, editar y retirar una especie sin borrar plantas sembradas', async () => {
+    const endpoint = msp + '/catalog'
+    const ficha = { name: 'Menta', latinName: 'Mentha spicata', regions: ['sierra'], sourceLabel: 'Ficha de prueba' }
+    assert.equal((await call(endpoint, owner.token, ficha)).status, 403)
+    assert.equal((await call(endpoint, mspToken, { ...ficha, regions: ['inexistente'] })).status, 400)
+    assert.equal((await call(endpoint, mspToken, { ...ficha, sourceUrl: 'javascript:void(0)' })).status, 400)
+    const created = await call(endpoint, mspToken, ficha)
+    assert.equal(created.status, 201)
+    const id = created.json.data.id
+    const edit = endpoint + '/' + id
+    assert.equal((await call(endpoint, mspToken, { ...ficha, latinName: '  MENTHA spicata ' })).status, 409)
+    assert.equal((await call(edit, outsider.token, { name: 'Cambio' }, 'PATCH')).status, 403)
+    assert.equal((await call(edit, mspToken, { name: 'Menta de prueba' }, 'PATCH')).status, 200)
+    const item = (await read('/api/catalog/' + id)).json.data.species
+    assert.equal(item.name, 'Menta de prueba')
+    assert.deepEqual(item.regions, ['sierra'])
+    await prisma.cultivatedPlant.create({ data: {
+      realGardenId: garden.id, speciesId: id, plotIndex: 1, customName: 'Mi menta', registeredById: owner.user.id,
+    } })
+    assert.equal((await call(edit, owner.token, undefined, 'DELETE')).status, 403)
+    assert.equal((await call(edit, mspToken, undefined, 'DELETE')).status, 200)
+    assert.equal((await call(edit, mspToken, undefined, 'DELETE')).status, 404)
+    assert.equal((await read('/api/catalog/' + id)).status, 404)
+    assert.equal((await read('/api/catalog')).json.data.species.some(s => s.id === id), false)
+    assert.equal(await prisma.cultivatedPlant.count({ where: { speciesId: id } }), 1)
+    assert.equal(await prisma.auditLog.count({ where: { targetResource: 'species', targetId: id } }), 3)
+  })
+
+  await t.test('Poscosecha en SQLite exige cosecha vigente, parcela, fechas, secuencia y lote', async () => {
+    const path = '/api/gardens/' + garden.id + '/activities'
+    const baseData = { type: 'postharvest', targetKind: 'plot', plotIndex: 0, performedDate: '2026-11-14' }
+    const stage = (postharvestStep, extra = {}, overrides = {}) => call(path, owner.token, {
+      ...baseData, ...overrides, details: { postharvestStep, sourceHarvestId: 'cosecha-integracion', ...extra },
+    })
+    assert.equal((await stage('cleaning')).status, 400)
+    await prisma.gardenActivity.create({ data: {
+      id: 'cosecha-integracion', actorUserId: owner.user.id, gardenId: garden.id, type: 'harvest',
+      targetKind: 'plant', plantId: plant.id, plotIndex: 0, performedDate: '2026-11-10', reviewStatus: 'APPROVED',
+    } })
+    assert.equal((await stage('cleaning', {}, { plotIndex: 1 })).status, 400)
+    assert.equal((await stage('cleaning', {}, { performedDate: '2026-11-09' })).status, 400)
+    assert.equal((await stage('drying-end')).status, 400)
+    assert.equal((await stage('cleaning', { hoursWorked: 0.5 })).status, 201)
+    assert.equal((await stage('cleaning')).status, 400)
+    assert.equal((await stage('drying-start', { method: 'shade' })).status, 201)
+    assert.equal((await stage('drying-end', {}, { performedDate: '2026-11-13' })).status, 400)
+    assert.equal((await stage('drying-end')).status, 201)
+    const label = { batchCode: 'R-22', packageDate: '2026-11-14', storageLabel: 'Prueba' }
+    assert.equal((await stage('packaging', label)).status, 400)
+    assert.equal((await stage('packaging', { ...label, expiryDate: '2027-02-30' })).status, 400)
+    assert.equal((await stage('packaging', { ...label, expiryDate: '2027-05-14' })).status, 201)
+    assert.equal((await stage('storage')).status, 400)
+    assert.equal((await stage('storage', { storagePlace: 'Estante 1' })).status, 201)
+    assert.equal((await stage('storage', { storagePlace: 'Estante 2' })).status, 400)
+    assert.equal(await prisma.gardenActivity.count({ where: { gardenId: garden.id, type: 'postharvest' } }), 5)
+  })
+
 })

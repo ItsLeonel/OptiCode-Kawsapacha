@@ -10,6 +10,7 @@ export interface GardenRecord {
 export type GardenChanges=Partial<Omit<GardenRecord,'id'|'createdAt'|'updatedAt'>>
 export type GardenNew=Omit<GardenRecord,'id'|'createdAt'|'updatedAt'|'photoUrl'> & {photoUrl:string|null|undefined}
 export interface GardenMapRecord {
+ reviewStatus?:string;
  id:string; name:string; kind:string; areaM2:number; province:string; provinceCode:string;
  canton:string; latitude:number|null; longitude:number|null; characteristics:string|null;
  community?:{ name:string; status:string }|null;

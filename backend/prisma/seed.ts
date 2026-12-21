@@ -26,6 +26,9 @@ async function main() {
   console.log('🌱 Actualizando el catálogo medicinal regional…')
   for (const entry of regionalSpecies) {
     const { id, ...fields } = entry
+    // Las decisiones y ediciones del MSP sobreviven a despliegues y reinicios.
+    const previous = await prisma.medicinalCatalog.findUnique({ where: { id }, select: { managedAt: true, retiredAt: true } })
+    if (previous?.managedAt || previous?.retiredAt) continue
     // Los ocho IDs históricos se mantienen intactos; ningún registro cultivado se elimina.
     await prisma.medicinalCatalog.upsert({
       where: { id },

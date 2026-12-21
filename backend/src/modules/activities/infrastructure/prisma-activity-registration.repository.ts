@@ -1,3 +1,4 @@
+import { validateStage } from '../domain/postharvest'
 import { prisma } from '../../../infrastructure/database/prisma'
 import type { ActivityRegistrationRepository, ActivityInputData, EvidenceInputData } from '../application/ports/activity-registration.repository'
 
@@ -29,7 +30,24 @@ export const prismaActivityRegistrationRepository:ActivityRegistrationRepository
   })
   return Boolean(recent)
  },
- createActivity(data:ActivityInputData){return prisma.gardenActivity.create({data})},
+ createActivity(data:ActivityInputData){
+  if(data.type !== 'postharvest') return prisma.gardenActivity.create({data})
+  // Leer el historial y escribir en la misma transacción evita dos etapas iguales en paralelo.
+  return prisma.$transaction(async tx => {
+   const details = JSON.parse(data.details)
+   const active = { gardenId: data.gardenId, voidedAt: null, reviewStatus: 'APPROVED' }
+   const harvest = await tx.gardenActivity.findFirst({
+    where: { ...active, id: details.sourceHarvestId, type: 'harvest' },
+    select: { performedDate: true, plotIndex: true },
+   })
+   const stages = await tx.gardenActivity.findMany({
+    where: { ...active, type: 'postharvest', plotIndex: data.plotIndex },
+    select: { performedDate: true, plotIndex: true, details: true },
+   })
+   validateStage(details, data.performedDate, data.plotIndex ?? null, harvest, stages)
+   return tx.gardenActivity.create({data})
+  })
+ },
  async createEvidence(data:EvidenceInputData){await prisma.activityEvidence.create({data})},
  findFullActivity(id){
   return prisma.gardenActivity.findUnique({

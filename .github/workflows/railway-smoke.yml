@@ -1,0 +1,60 @@
+name: Railway Docker smoke
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/railway-smoke.yml'
+      - 'railway.json'
+      - 'deploy/railway/**'
+      - 'backend/**'
+      - 'frontend/**'
+
+permissions:
+  contents: read
+
+jobs:
+  railway-image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build production image
+        run: docker build --file deploy/railway/Dockerfile --tag kawsapacha-railway-ci .
+      - name: Check SPA, API, and persistent volume across container replacement
+        shell: bash
+        run: |
+          set -euo pipefail
+          trap 'docker logs kw-railway-ci || true; docker rm -f kw-railway-ci || true; docker volume rm kw-railway-ci || true' EXIT
+          docker volume create kw-railway-ci
+          jwt="$(openssl rand -hex 48)"
+          admin_password="$(openssl rand -hex 24)"
+          run_container() {
+            docker run --detach --name kw-railway-ci --publish 127.0.0.1:8080:8080 \
+              --mount source=kw-railway-ci,target=/data --env "JWT_SECRET=$jwt" \
+              --env 'CORS_ORIGIN=https://kawsapacha.example.test' \
+              --env KAWSAPACHA_ADMIN_EMAIL=admin-ci@example.test \
+              --env "KAWSAPACHA_ADMIN_PASSWORD=$admin_password" kawsapacha-railway-ci
+            for attempt in $(seq 1 45); do
+              if curl -fsS http://localhost:8080/api/health >/tmp/kawsapacha-health.json; then
+                jq -e '.status == "ok" and .db == "connected" and .storage == "accessible"' /tmp/kawsapacha-health.json
+                return
+              fi
+              sleep 2
+            done
+            return 1
+          }
+          admin_login() {
+            jq -cn --arg password "$admin_password" '{email:"admin-ci@example.test",password:$password}' |
+              curl -fsS -H 'Content-Type: application/json' -H 'Origin: https://kawsapacha.example.test' \
+                -d @- http://localhost:8080/api/auth/login |
+              jq -e '.data.user.role == "ADMIN_TECNICO"'
+          }
+          run_container
+          curl -fsS http://localhost:8080/ >/tmp/kawsapacha-home.html
+          grep -q 'id="root"' /tmp/kawsapacha-home.html
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://localhost:8080/api/no-existe)" = 404
+          curl -fsS http://localhost:8080/api/catalog | jq -e '.data.species | length >= 30'
+          admin_login
+          docker rm -f kw-railway-ci
+          run_container
+          admin_login

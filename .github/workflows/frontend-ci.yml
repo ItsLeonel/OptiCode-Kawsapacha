@@ -19,6 +19,25 @@ jobs:
       - uses: actions/checkout@v4
       - name: Verificar consumidores de fachadas heredadas
         run: node tools/check-legacy-facades.cjs
+  compatibilidad-panel-admin:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chrome, firefox, msedge]
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --no-audit --no-fund
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: npx playwright test --config playwright.config.ts tests/admin-mobile-session.spec.ts --reporter=line
+        env:
+          PLAYWRIGHT_CHANNEL: ${{ matrix.browser }}
   frontend:
     runs-on: ubuntu-latest
     defaults:

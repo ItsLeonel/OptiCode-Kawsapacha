@@ -39,21 +39,27 @@ async function main() {
   }
   console.log('Catálogo sincronizado: ' + regionalSpecies.length + ' fichas.')
 
-  console.log('🔐 Verificando cuentas ADMIN_TECNICO base…')
-  for (const admin of TECHNICAL_ADMINS) {
-    const passwordHash = await bcrypt.hash(admin.password, 10)
-    await prisma.user.upsert({
-      where: { email: admin.email },
-      update: {},
-      create: {
-        name: admin.name,
-        email: admin.email,
-        passwordHash,
-        role: 'ADMIN_TECNICO',
-        isActive: true,
-      },
-    })
-    console.log('   ✓ ' + admin.email + ' (ADMIN_TECNICO)')
+  // El catálogo y las misiones se pueden sincronizar en producción, pero las
+  // cuentas con credenciales de demostración solo son para entornos locales.
+  if (process.env.NODE_ENV === 'production') {
+    console.log('🔐 Producción: se omiten las cuentas administrativas de demostración.')
+  } else {
+    console.log('🔐 Verificando cuentas ADMIN_TECNICO base…')
+    for (const admin of TECHNICAL_ADMINS) {
+      const passwordHash = await bcrypt.hash(admin.password, 10)
+      await prisma.user.upsert({
+        where: { email: admin.email },
+        update: {},
+        create: {
+          name: admin.name,
+          email: admin.email,
+          passwordHash,
+          role: 'ADMIN_TECNICO',
+          isActive: true,
+        },
+      })
+      console.log('   ✓ ' + admin.email + ' (ADMIN_TECNICO)')
+    }
   }
 
   console.log('🎯 Sincronizando misiones y retos agroecológicos V2…')

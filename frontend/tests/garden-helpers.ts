@@ -46,10 +46,22 @@ export async function expectReady(page: Page) {
 
 export async function slotPosition(page: Page, plot: number) {
   await scene(page).scrollIntoViewIfNeeded()
-  return slots(page).nth(plot).evaluate((button, selector) => {
-    const stage = document.querySelector<HTMLElement>(selector)!
-    return { x: (Number((button as HTMLElement).dataset.worldX) - Number(stage.dataset.worldLeft)) * Number(stage.dataset.zoom), y: (Number((button as HTMLElement).dataset.worldY) - Number(stage.dataset.worldTop)) * Number(stage.dataset.zoom) }
-  }, '.garden-poc-stage')
+  // Phaser puede recrear el canvas al hidratar el terreno. Leer ambos nodos
+  // en el mismo turno del navegador y esperar una proyección completa.
+  let position: { x: number; y: number } | null = null
+  await expect.poll(async () => {
+    position = await page.evaluate(index => {
+      const stage = document.querySelector<HTMLElement>('.garden-poc-stage[data-ready="true"]')
+      const button = document.querySelectorAll<HTMLElement>('.garden-poc-slot')[index]
+      if (!stage || !button || !stage.querySelector('canvas')) return null
+      const zoom = Number(stage.dataset.zoom)
+      const x = (Number(button.dataset.worldX) - Number(stage.dataset.worldLeft)) * zoom
+      const y = (Number(button.dataset.worldY) - Number(stage.dataset.worldTop)) * zoom
+      return zoom > 0 && Number.isFinite(x) && Number.isFinite(y) ? { x, y } : null
+    }, plot)
+    return position
+  }).not.toBeNull()
+  return position!
 }
 
 export async function canvasSlot(page: Page, plot: number, touch = false) {

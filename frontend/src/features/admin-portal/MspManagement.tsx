@@ -128,6 +128,7 @@ export function MedicinalCatalog() {
   useEffect(() => {
     let current = true
     setItems(undefined)
+    setError('')
     catalogApi.list().then(result => { if (current) setItems(result) })
       .catch(e => { if (current) setError(message(e)) })
     return () => { current = false }

@@ -54,7 +54,7 @@ jobs:
         run: |
           set -euo pipefail
           printf '%s' 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+j5N8AAAAASUVORK5CYII=' | base64 -d > /tmp/kawsapacha-ci-photo.png
-          registered=$(curl -fsS --max-time 10 -X POST http://127.0.0.1/api/auth/register -H 'Content-Type: application/json' --data '{"name":"Persistencia CI","email":"persistence-ci@example.test","password":"Preserve2026Photos!"}')
+          registered=$(curl -fsS --max-time 10 -X POST http://127.0.0.1/api/auth/register -H 'Content-Type: application/json' --data '{"name":"Persistencia CI","email":"persistence-ci@example.test","password":"Preserve2026Photos!","termsAccepted":true,"privacyAccepted":true,"forumRulesAccepted":true}')
           token=$(printf '%s' "$registered" | node -p "JSON.parse(require('fs').readFileSync(0,'utf8')).data.token")
           test -n "$token"
           created=$(curl -fsS --max-time 10 -X POST http://127.0.0.1/api/communities \

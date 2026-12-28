@@ -42,7 +42,7 @@
 | `backend/scripts/check-architecture.cjs` | Verifica pureza de `domain`/`application`/`presentation` y `0` ciclos entre módulos |
 | `tools/check-legacy-facades.cjs` | Monitorea consumidores de fachadas heredadas |
 | `tools/verify-local-snapshot.cjs` | Auditoría de solo lectura de integridad SQLite, claves foráneas y referencias `/uploads` |
-| GitHub Actions (`.github/workflows/`) | 4 pipelines automáticos (`catalogo-backend-ci`, `frontend-ci`, `refactor-e2e-critical`, `docker-build-check`) |
+| GitHub Actions (`.github/workflows/`) | 5 workflows (`catalogo-backend-ci`, `frontend-ci`, `refactor-e2e-critical`, `docker-build-check`, `railway-smoke`) |
 
 ## 4. Despliegue e Infraestructura
 
@@ -57,3 +57,5 @@
 - **Figma** (prototipos y guía visual — Dylan Maldonado).
 - **Markdown + Mermaid** (diagramas de arquitectura y DER actualizados — `docs/v2/`).
 - **ISO/IEC 25010:2023** y **Lineamientos MSP Ecuador (2017)** como marcos normativos y de dominio.
+
+**Publicación:** [Railway](https://harmonious-trust-production-c46a5bad.up.railway.app/) con contenedor único, HTTPS y volumen persistente; perfil `deploy/railway/`, `railway.json`; el [PR #87](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/87) registra la publicación y prueba de persistencia.

@@ -6,12 +6,28 @@ Aplicación web educativa y gamificada para acompañar la creación, cuidado y d
 
 ---
 
+## Evaluación de la Versión 2
+
+| Recurso | Acceso |
+| --- | --- |
+| Producto desplegado (HTTPS) | [Abrir Kawsapacha V2](https://harmonious-trust-production-c46a5bad.up.railway.app/) |
+| Estado de la API | [Verificar /api/health](https://harmonious-trust-production-c46a5bad.up.railway.app/api/health) |
+| Guía para el grupo evaluador | [Entrega y recorrido de evaluación](docs/v2/guia-evaluacion-v2.md) |
+| Informe académico | [Proyecto-Version2-OptiCode.docx](docs/informe/Proyecto-Version2-OptiCode.docx) |
+| Documentación funcional y de calidad | [Índice V2](docs/v2/README.md) |
+| Código V2 de entrega | [codigo-v2/](codigo-v2/README.md) (copia congelada); el código activo está en la raíz de `main`. |
+| Credenciales de instalación local | [Guía de cuentas y BD](docs/CREDENCIALES-Y-ACTUALIZACION-BD.md). Las cuentas administrativas del despliegue se coordinan en privado. |
+
+**Disponibilidad comprobada el 28/12/2026:** bienvenida accesible por HTTPS y API con `status=ok`, `db=connected`, `storage=accessible`. El [PR #87](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/87) documenta la publicación inicial en Railway. No implica que se hayan aprobado todas las pruebas manuales en dispositivos físicos.
+
+---
+
 ## 📁 Estructura del repositorio
 
 ```text
 OptiCode-Kawsapacha/
-├── backend/                  # API REST Express + TypeScript + Prisma + SQLite (19 dominios TS)
-│   ├── prisma/               # schema.prisma, 10 migraciones aditivas, seed.ts (30 especies + 7 retos)
+├── backend/                  # API REST Express + TypeScript + Prisma + SQLite (dominios TypeScript)
+│   ├── prisma/               # schema.prisma, 11 migraciones, seed.ts (30 especies + 7 retos)
 │   ├── src/
 │   │   ├── app.ts            # Express, Helmet, CORS, /uploads endurecido y /api/health
 │   │   ├── app/router.ts     # Composición HTTP de módulos
@@ -24,6 +40,7 @@ OptiCode-Kawsapacha/
 │   │   ├── features/         # Funcionalidades aisladas (0 imports feature -> feature)
 │   │   └── shared/           # API client, contratos, geo, textos legales, SourcesModal, EcuadorGardensMap
 │   └── tests/                # Pruebas unitarias (Playwright) y E2E
+├── codigo-v2/                # Copia congelada de la publicación V2 (5b738ba)
 ├── deploy/                   # Dockerfiles (API + Caddy) y .env.compose.example
 ├── tools/                    # Validadores estáticos de arquitectura, fachadas y snapshot SQLite
 ├── docs/                     # Documentación Versión 1 (preservada intacta)
@@ -39,7 +56,9 @@ OptiCode-Kawsapacha/
 - **Trazabilidad lunar y ancestral:** registro de `lunarPhase` orientativa y campo opcional `ancestralPractice`.
 - **Gamificación ampliada:** horas trabajadas (`hoursWorked`, `0.25–16 h`), conteo/desglose de actividades completadas y 4 retos agroecológicos basados en `MissionDefinition`.
 - **Bodega comunitaria completa:** 5 categorías (`TOOL`, `IMPLEMENT`, `SEED`, `FERTILIZER`, `SUPPLY`), validación con mensajes por campo, roles comunitarios unificados (`RESPONSABLE` y `PARTICIPANTE`) y confirmación accesible (`role="alertdialog"`).
-- **Mapa del Ecuador con huertos registrados:** `GET /api/gardens-map` (coordenadas aproximadas sin PII) + `EcuadorGardensMap` con filtros por región, provincia y modalidad.
+- **Mapa del Ecuador con huertos aprobados:** `GET /api/gardens-map` publica solo huertos con `reviewStatus=APPROVED` (coordenadas aproximadas sin PII); filtros por región, provincia y modalidad.
+- **Revisión independiente de huertos por el MSP:** `ADMIN_MSP` puede aprobar/rechazar (motivo obligatorio al rechazar), con auditoría y notificación al responsable.
+- **Administración de especies medicinales:** `ADMIN_MSP` puede crear, editar y retirar fichas con validación de fuente, región y nombre científico; la baja lógica protege las siembras históricas. [PR #86](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/86).
 - **Fuentes de información consolidadas:** `SourcesModal` accesible desde bienvenida y comunidad.
 - **Calidad ISO/IEC 25010:2023:** revisión de las 9 características y 40 subcaracterísticas, rate limiting (`429`), *magic bytes* + UUID en subidas, limpieza de huérfanos, cabeceras `nosniff`/`CSP: none` en `/uploads`, privacidad en `GET /api/communities/:id`, CORS estricto en producción y `/api/health` con monitoreo real de BD y almacenamiento.
 
@@ -62,7 +81,7 @@ cp .env.example .env   # PowerShell: Copy-Item .env.example .env
 
 npx prisma generate
 npx prisma migrate deploy
-npm run prisma:seed    # Sincroniza 30 especies + 7 definiciones de misiones/retos
+npm run prisma:seed    # Sincroniza datos iniciales; cuentas demo solo fuera de producción
 npm run dev
 ```
 

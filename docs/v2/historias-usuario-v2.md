@@ -40,7 +40,7 @@
 ### HU-036 — Mapa del Ecuador con los huertos registrados
 - **Como** usuario o visitante, **quiero** explorar un mapa interactivo del Ecuador con los huertos registrados, filtrables por región, provincia y modalidad, **para** conocer la red nacional de huertos medicinales sin exponer datos privados.
 - **Criterios de aceptación (Funcionales + RNF-02, RNF-07, RNF-14):**
-  - `GET /api/gardens-map` excluye comunidades rechazadas/suspendidas, redondea coordenadas a 3 decimales y no expone `email` ni `createdById`.
+  - `GET /api/gardens-map` incluye únicamente huertos con `reviewStatus=APPROVED`, excluye comunidades rechazadas/suspendidas, redondea coordenadas a 3 decimales y no expone `email` ni `createdById`.
   - El componente `EcuadorGardensMap` muestra marcadores, agrupaciones provinciales, filtros accesibles (`<select>`) y tarjetas con nombre, comunidad, provincia/cantón, tipo, cerca y especies sembradas.
 
 ### HU-037 — Foro comunitario con mecanismo de moderación *(integrado vía PR #83)*
@@ -64,3 +64,19 @@
 - **HU-042 (Fiabilidad):** Como persona usuaria, quiero que `GET /api/health` verifique SQLite y almacenamiento, que errores de JSON devuelvan `400 INVALID_JSON` y que no queden archivos huérfanos ante errores.
 - **HU-043 (Interacción e inclusividad):** Como persona usuaria en móvil o teclado, quiero mensajes de error completos por campo, navegación por teclado, cierre con `Escape`, controles ≥44 px y layout sin desbordamiento horizontal en 360/768/1366 px.
 - **HU-044 (Mantenibilidad y flexibilidad):** Como desarrollador, quiero mantener fronteras limpias (0 ciclos backend, 0 imports `feature → feature`), índices SQLite en consultas crecientes y suites automatizadas reproducibles.
+
+### HU-045 — Revisión individual de huertos por MSP (PR #86)
+- **Como** administrador MSP, **quiero** consultar y decidir sobre las fichas de huertos registrados, **para** controlar su publicación y notificar al responsable.
+- **Criterios de aceptación:**
+  - Los huertos nuevos o migrados sin decisión quedan en `PENDING`; la bandeja permite buscar y filtrar por estado.
+  - Solo `ADMIN_MSP` puede aprobar o rechazar; rechazar exige motivo, y una decisión repetida o ficha cambiada devuelve conflicto `409`.
+  - Se registran estado, motivo, fecha y revisor, auditoría y notificación al creador.
+  - Solo los huertos `APPROVED` se muestran en el mapa público.
+
+### HU-046 — Gestión de especies medicinales (PR #86)
+- **Como** administrador MSP, **quiero** crear, editar y retirar fichas del catálogo, **para** mantener información trazable y vigente.
+- **Criterios de aceptación:**
+  - Solo `ADMIN_MSP` puede modificar fichas; la consulta pública sigue disponible para fichas activas.
+  - Nombre común, científico, fuente y al menos una región son obligatorios; URL de fuente opcional y válida HTTP/HTTPS. Un nombre científico activo duplicado devuelve `409`.
+  - La baja lógica retira la ficha de nuevas siembras y conserva cultivos históricos; alta, edición y retiro generan auditoría.
+  - La sincronización de datos iniciales respeta las fichas administradas o retiradas.

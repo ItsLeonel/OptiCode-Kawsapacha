@@ -3,6 +3,15 @@
 **Responsables:** Santiago Guamán (`TonyTiago`) · Leonel Morales (`ItsLeonel`)  
 **Objetivo:** publicar la Versión 2 en un enlace HTTPS accesible desde **computador de escritorio, laptop, tableta y celular** (Chrome, Edge, Firefox y Safari móvil).
 
+## Enlace de entrega (Railway)
+
+- [Kawsapacha V2 — aplicación HTTPS](https://harmonious-trust-production-c46a5bad.up.railway.app/)
+- [Salud de la API](https://harmonious-trust-production-c46a5bad.up.railway.app/api/health)
+- [PR #87 — publicación y prueba de persistencia](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/87)
+- [Configuración para Railway](../../deploy/railway/README.md)
+
+La publicación se realizó el 21/12/2026. El 28/12/2026 se comprobó desde el navegador la pantalla de bienvenida y el JSON `status=ok`, `db=connected`, `storage=accessible`. El servicio usa un contenedor con SPA/API y volumen persistente `/data`; no requiere instalar Node ni Docker para probarlo. Las pruebas físicas (cámara/táctil y compatibilidad de dispositivos) siguen siendo una validación independiente.
+
 ## 1. Arquitectura de despliegue
 
 ```text
@@ -74,8 +83,8 @@ Nunca ejecutar `docker compose down -v` en un entorno con datos reales. Para res
    ```
 
 ## 3. Checklist de verificación multidispositivo antes de la entrega
-- [ ] Enlace público HTTPS válido (sin advertencia de certificado).
-- [ ] `GET /api/health` responde `status: "ok"`, `db: "connected"`, `storage: "accessible"`.
+- [x] Enlace público HTTPS válido (sin advertencia de certificado).
+- [x] `GET /api/health` responde `status: "ok"`, `db: "connected"`, `storage: "accessible"`.
 - [ ] Registro de usuario: valida los 3 consentimientos, abre cada modal legal y permite iniciar sesión.
 - [ ] Modal «Fuentes de información» accesible y legible en PC, tableta y celular.
 - [ ] Mapa del Ecuador con los huertos carga y filtra por región/provincia/modalidad sin desbordamiento.
@@ -85,11 +94,8 @@ Nunca ejecutar `docker compose down -v` en un entorno con datos reales. Para res
 - [ ] Captura con cámara desde teléfono real sobre HTTPS.
 - [ ] Pruebas visuales en: **Escritorio (1440 px)**, **Laptop (1366 px)**, **Tableta (768 px)** y **Celular (360–390 px)**.
 
-## 4. Empaquetado final de carpetas V2 en GitHub (al cierre del release)
-Durante el desarrollo se mantienen `backend/` y `frontend/` en la raíz para no romper `compose.yaml`, `deploy/` ni `.github/workflows/`. Si al cerrar la entrega se requiere mostrar explícitamente una carpeta `codigo-v2/` junto a `docs/v2/`:
-1. Crear la etiqueta histórica de la V1: `git tag -a v1.0.0 1c9019b -m "Kawsapacha V1"`.
-2. Mover `backend/` y `frontend/` dentro de `codigo-v2/` (o mantener copia congelada V1 en `codigo-v1/` y V2 en `codigo-v2/`) **actualizando en el mismo commit** las rutas de:
-   - `compose.yaml` y `deploy/*.Dockerfile`
-   - `.github/workflows/*.yml`
-   - `tools/check-frontend-architecture.cjs`, `tools/check-legacy-facades.cjs`, `tools/audit-assets.cjs`, `tools/maintainability-report.cjs`
-3. Ejecutar nuevamente las validaciones estáticas y `docker compose config -q` antes de hacer push.
+## 4. Empaquetado final de carpetas V2 en GitHub
+
+La copia congelada [`codigo-v2/`](../../codigo-v2/README.md) ya existe y corresponde al commit de publicación `5b738ba`. Las carpetas activas `backend/` y `frontend/` permanecen en la raíz de `main`.
+
+Para instalar o evaluar, sigue el [README principal](../../README.md) o el [README de la copia V2](../../codigo-v2/README.md). GitHub Actions y Railway usan las carpetas de la raíz; no hace falta mover archivos ni volver a empaquetar el código.

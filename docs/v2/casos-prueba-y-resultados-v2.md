@@ -1,8 +1,8 @@
 # Casos de Prueba y Resultados — Kawsapacha V2 (Iteración 2)
 
 **Responsable:** Santiago Guamán (`TonyTiago`) · **Revisión:** Leonel Morales (`ItsLeonel`)  
-**Rama ejecutada:** `feature/v2-iteracion-2`  
-**Fecha de ejecución:** 20/12/2026  
+**Línea base ejecutada:** `feature/v2-iteracion-2` (20/12/2026); cierre PR #86 y #87 (21/12/2026), verificación de acceso el 28/12/2026  
+**Nota:** la sección 2 conserva resultados históricos comparables; la sección 4 registra las verificaciones posteriores.  
 **Entorno local:** Windows · Node.js `v26.14.0` · SQLite (`backend/prisma/kawsapacha.db`, 10 migraciones) · Chromium vía Playwright.
 
 > Los resultados mostrados corresponden a ejecuciones reales realizadas al cierre de la implementación de la Iteración 2. Ningún caso manual o externo pendiente se reporta como aprobado.
@@ -29,9 +29,11 @@
 | **CP-V2-14** | Flexibilidad | `HU-043`, `RNF-13` | Pantalla de bienvenida sin desbordamiento horizontal en `360px`, `768px` y `1366px` | `scrollWidth <= innerWidth + 1` en los tres anchos | `frontend/tests/v2-iteration2.spec.ts` | ✅ Aprobado |
 | **CP-V2-15** | Funcional / Regresión | `HU-001`–`HU-031` | Fotos regionales, editor de plantas, pasaporte y PoC del huerto Phaser | 3/3 fotos regionales, 1/1 editor, 1/1 pasaporte, 16/16 escenarios producción y 32/32 PoC en verde | Playwright (`regional-photos`, `passport-ui`, `plant-editor-ui`, `my-garden`, `test:garden-poc`) | ✅ Aprobado |
 | **CP-V2-16** | Mantenibilidad | `HU-044`, `RNF-11` | Verificación estática de fronteras arquitectónicas y snapshot SQLite | 0 ciclos backend, 0 violaciones frontend, 4 fachadas legadas sin cambios, integridad SQLite `ok` | `check-architecture.cjs`, `check-frontend-architecture.cjs`, `check-legacy-facades.cjs`, `verify-local-snapshot.cjs` | ✅ Aprobado |
-| **CP-V2-17** | Manual / Despliegue | `RNF-13`, `RNF-16` | Revisión real en navegadores móviles físicos (cámara, táctil) y HTTPS público con `CORS_ORIGIN` restringido | Sin errores visuales ni CORS en dominio público | Pendiente de infraestructura externa | ⏳ Pendiente (equipo) |
+| **CP-V2-17** | Manual / Despliegue | `RNF-13`, `RNF-16` | Revisión real en navegadores móviles físicos (cámara, táctil) y HTTPS público con `CORS_ORIGIN` restringido | Sin errores visuales ni CORS en dominio público | HTTPS y salud pública comprobados el 28/12/2026; falta batería física completa | 🟡 Parcial |
 | **CP-V2-18** | Seguridad / Fiabilidad | `HU-041`, `RNF-17` | Cambio de cuenta (`Usuario A` → `Usuario B`) y cierre de sesión en una segunda pestaña del mismo navegador | La primera pestaña sincroniza la identidad, redirige a `#mi-jardin` (o Bienvenida al cerrar) sin recargar y sin mezclar JWT | `frontend/tests/v2-iteration2.spec.ts` | ✅ Aprobado |
 | **CP-V2-19** | Seguridad / RBAC | `HU-035`, `HU-041`, `RNF-17` | Permisos unificados de `PARTICIPANTE` (sin `CUIDADOR`): lectura de bodega vs. escritura en bodega, comunidad y terreno | `GET /resources` devuelve `200`; `POST /resources`, `PUT /communities/:id` y `PUT /gardens/:id` devuelven `403` | `backend/tests/v2-features-and-quality.test.cjs`, `architecture-access-application.test.cjs` | ✅ Aprobado |
+| **CP-V2-20** | Funcional / Seguridad | `HU-045` | Aprobación/rechazo individual por MSP y mapa público | Motivo obligatorio para rechazo, auditoría/notificación, solo aprobados se publican; no MSP denegado | [PR #86](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/86) | ✅ Validado en prueba automatizada |
+| **CP-V2-21** | Funcional / Seguridad | `HU-046` | Alta, edición y retiro de especies por MSP | Fuente (nombre/etiqueta) y región obligatorias, duplicados rechazados, retiro sin perder historial; no MSP denegado | [PR #86](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/86) | ✅ Validado en prueba automatizada |
 
 ---
 
@@ -64,7 +66,7 @@
 | `npm.cmd run test:regional-photos -- --reporter=line` | ✅ PASS | **3/3 aprobados** (`41.4 s`). *(Se corrigió import preexistente en `frontend/tests/regional-photos-server.ts:22` tras el refactor V1 de Prisma.)* |
 | `npm.cmd run test:garden-poc -- --reporter=line --max-failures=4` | ✅ PASS | **32/32 aprobados** (`3.5 m`). |
 | `npx.cmd playwright test --config playwright.config.ts tests/v2-iteration2.spec.ts tests/passport-ui.spec.ts tests/plant-editor-ui.spec.ts --reporter=line` | ✅ PASS | **5/5 aprobados** (`22.4 s`): `v2-iteration2.spec.ts` (**3/3**, incluyendo sincronización de sesión multipestaña), `passport-ui.spec.ts` (1/1) y `plant-editor-ui.spec.ts` (1/1). |
-| `npx.cmd playwright test --config playwright.config.ts tests/my-garden.spec.ts --reporter=line` *(corrida ampliada previa)* | ⚠️ 19 aprobados / 7 fallidos preexistentes | Checks CI en verde (bienvenida, menú principal, Mis plantas y `16/16` escenarios de producción `ground/pots/vertical/hanging × sierra/costa/oriente/galapagos`). **Fallidos preexistentes (fuera del `--grep` de CI):** ver sección 3. |
+| `npx.cmd playwright test --config playwright.config.ts tests/my-garden.spec.ts --reporter=line` *(corrida ampliada previa)* | ⚠️ 19 aprobados / 7 fallidos preexistentes | Checks CI en verde (bienvenida, menú principal, Mis plantas y `16/16` escenarios de producción `ground/pots/vertical/hanging × sierra/costa/oriente/galapagos`). Resultado histórico previo a la corrección. Los siete fallos se resolvieron posteriormente en PR #86; ver sección 4. |
 
 ---
 
@@ -77,7 +79,7 @@ Durante la ejecución ampliada de `my-garden.spec.ts` fuera del filtro habitual 
 1. **6× `my-garden.spec.ts:81`** (`responsive y teclado de producción: 320/390/768/1024/1366/1672px`): al presionar `ArrowDown`, la prueba espera foco en el slot `nth(3)` pero permanece inactivo.
 2. **1× `my-garden.spec.ts:98`**: busca el botón de acción rápida etiquetado `'Pasaporte Vivo'`, etiqueta que cambió en iteraciones previas de la V1.
 
-Se documentan de forma transparente y no se modificaron aserciones heredadas fuera del alcance de esta iteración; se recomienda actualizarlos en un PR de limpieza de pruebas E2E heredadas.
+Estos fallos corresponden a la ejecución histórica del 20/12. El PR #86 corrigió y reejecutó la suite completa; la evidencia CI posterior confirma su cierre (sección 4).
 
 ### 3.2 Ajustes realizados durante las pruebas de la Iteración 2
 
@@ -93,6 +95,24 @@ Se documentan de forma transparente y no se modificaron aserciones heredadas fue
 
 ### 3.3 Pruebas pendientes del equipo (requieren entorno externo o dispositivos físicos)
 
-- Despliegue público HTTPS con `compose.yaml` + Caddy + `CORS_ORIGIN` de producción y prueba de humo sobre `GET /api/health`.
+- HTTPS público y prueba de humo sobre `/api/health`: completados en Railway (véase sección 4). Falta verificación manual completa de CORS/cámara/táctil sobre dispositivos reales.
 - Validación manual exploratoria en **celular físico** (Android/iOS: cámara, subida de evidencias, legibilidad de modales y mapa del Ecuador), **tableta** y distintos navegadores (Chrome, Firefox, Edge, Safari).
-- Prueba de carga / latencia básica con datos poblados de prueba y verificación visual del empaquetado final de carpetas V2 antes de la entrega.
+- Carga exploratoria en entorno local realizada el 21/12 (ver evidencia de sección 4); no equivale a una prueba de carga en producción. La copia congelada `codigo-v2/` está en `main`.
+
+## 4. Cierre posterior y verificación de entrega (21–28/12/2026)
+
+| Validación | Resultado | Evidencia |
+| --- | --- | --- |
+| Backend CI #400 | ✅ SUCCESS | [Ejecución](https://github.com/ItsLeonel/OptiCode-Kawsapacha/actions/runs/50890251411) |
+| Frontend CI #812 | ✅ SUCCESS | [Ejecución](https://github.com/ItsLeonel/OptiCode-Kawsapacha/actions/runs/50890251357) |
+| Regresión crítica #151 | ✅ SUCCESS | [Ejecución](https://github.com/ItsLeonel/OptiCode-Kawsapacha/actions/runs/50890251305) |
+| Docker CI #338 | ✅ SUCCESS | [Ejecución](https://github.com/ItsLeonel/OptiCode-Kawsapacha/actions/runs/50890251446) |
+| `my-garden.spec.ts`: siete escenarios previamente fallidos | ✅ Resueltos | [Frontend CI #810](https://github.com/ItsLeonel/OptiCode-Kawsapacha/actions/runs/50887963088), [PR #86](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/86) |
+| QA P-001–P-017 y P-018–P-021 | ✅ 13/13 E2E agrupadas; 4/4 API, 31/31 pasos | [PR #86](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/86) (entorno local temporal) |
+| Panel MSP / responsive | ✅ Revisión y CRUD en Chromium, 390/768/1440 px; cierre de sesión 6/6 | [PR #86](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/86) (emulación, no dispositivos físicos) |
+| Railway Docker smoke | ✅ SUCCESS | [Ejecución](https://github.com/ItsLeonel/OptiCode-Kawsapacha/actions/runs/50907692322) |
+| Carga básica de lectura | ✅ 3385 solicitudes, 0 errores, p95 total ≤13,94 ms | [Evidencias locales](../casos-prueba/evidencias/qa-cierre-v2-2026-12-21/README.md) |
+| Publicación HTTPS y salud | ✅ Bienvenida, API `ok`, BD `connected`, almacenamiento `accessible` | [Producto](https://harmonious-trust-production-c46a5bad.up.railway.app/) · [Salud](https://harmonious-trust-production-c46a5bad.up.railway.app/api/health); verificado el 28/12/2026 10:14 (Ecuador) |
+| CP-V2-17 completo | 🟡 Parcial | Pendiente batería física completa y revisión manual de cámara/táctil y CORS; sin declarar aprobación no demostrada. |
+
+Las cuatro validaciones del PR #86 citadas arriba corresponden al HEAD `b15beeb`. El ciclo de publicación está en el [PR #87](https://github.com/ItsLeonel/OptiCode-Kawsapacha/pull/87). Los resultados de CI, la carga local y la comprobación pública de disponibilidad representan alcances distintos; no se suman como una única suite ni se presentan como pruebas físicas completas.

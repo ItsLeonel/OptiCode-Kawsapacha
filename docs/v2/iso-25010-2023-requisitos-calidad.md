@@ -16,7 +16,7 @@ La edición **2023** del modelo de calidad del producto define **9 característi
 | --- | --- | --- | --- |
 | 1 | Completitud funcional | **Alta** | Cubre registro con 3 consentimientos, comunidades, foro moderado, ranking, bodega (5 categorías), mapa de huertos, 13 tipos de actividad (incl. `plant_bath` y poscosecha), horas trabajadas, retos y fuentes. |
 | 2 | Corrección funcional | **Alta** | Validaciones en dominio/backend (`resource.ts`, `auth-rules.ts`, `activity-registration.service.ts`), cálculos exactos de `RewardLedger`, fases lunares y desempates de ranking. |
-| 3 | Pertinencia funcional | **Media** | Flujos centrados en el aprendizaje comunitario y lineamientos MSP 2017 sin complejidad innecesaria (catálogo de solo lectura). |
+| 3 | Pertinencia funcional | **Media** | Flujos centrados en el aprendizaje comunitario y lineamientos MSP 2017 sin complejidad innecesaria (catálogo de consulta pública y gestión restringida a MSP; retiro lógico para preservar trazabilidad). |
 
 ### 1.2 Eficiencia de desempeño (*Performance Efficiency* — 3 subcaracterísticas)
 
@@ -70,7 +70,7 @@ La edición **2023** del modelo de calidad del producto define **9 característi
 
 | # | Subcaracterística | Prioridad | Aplicación en Kawsapacha V2 |
 | --- | --- | --- | --- |
-| 27 | **Modularidad** | **Alta** | Monolito modular backend con 19 dominios TS y 0 dependencias circulares; frontend separado en `app/`, `features/` y `shared/` con 0 imports `feature → feature`. |
+| 27 | **Modularidad** | **Alta** | Monolito modular backend con dominios TS y 0 dependencias circulares; frontend separado en `app/`, `features/` y `shared/` con 0 imports `feature → feature`. |
 | 28 | Reusabilidad | **Media** | Componentes compartidos (`EcuadorGardensMap`, `SourcesModal`, `legal-documents.ts`) reutilizados en múltiples pantallas sin duplicar lógica ni violar fronteras. |
 | 29 | **Fácil de analizar** | **Alta** | Contratos TypeScript explícitos, capas `domain`/`application`/`infrastructure`/`presentation`, documentación V2 y scripts `check-architecture.cjs`, `check-frontend-architecture.cjs` y `maintainability-report.cjs`. |
 | 30 | **Fácil de modificar** | **Alta** | Inyección de dependencias en `*.module.ts` (p. ej. asesor lunar en `activity-registration.module.ts`), migraciones Prisma aditivas y reglas parametrizadas (`MissionDefinition`, `LEGAL_VERSIONS`). |
